@@ -16,7 +16,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:calc(env(safe-area-inset-top) + 12px) 16px 24px;max-width:480px;margin:auto}
 h1{font-size:22px;display:flex;align-items:center;gap:10px;margin:8px 0 16px}
-input{width:100%;padding:14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:17px;margin-bottom:14px}
+input,select{width:100%;padding:14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:17px;margin-bottom:14px}
 button{display:block;width:100%;padding:22px;border:0;border-radius:14px;font-size:20px;font-weight:700;margin-bottom:12px;color:#fff}
 #in{background:#16a34a}#out{background:#dc2626}
 button:disabled{opacity:.5}
@@ -27,19 +27,27 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <h1><img src="logo.svg" width="38" height="38" alt="" style="border-radius:9px"> ITU CheckInn</h1>
-<input id="nama" type="text" placeholder="Nama anda" autocomplete="name">
+<select id="nama"><option value="">Pilih nama anda</option></select>
 <div id="gps">Menunggu GPS...</div>
 <button id="in">✅ CHECK IN</button>
 <button id="out">🚪 CHECK OUT</button>
-<div id="msg">Isi nama, kemudian tekan butang.</div>
+<div id="msg">Pilih nama, kemudian tekan butang.</div>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
 
 const $=id=>document.getElementById(id);
 let pos=null;
-$('nama').value=localStorage.getItem('nama')||'';
-$('nama').oninput=()=>localStorage.setItem('nama',$('nama').value.trim());
+const sel=$('nama');
+function fillNames(list){
+  const keep=localStorage.getItem('nama')||'';
+  sel.length=1;
+  list.forEach(n=>{const o=document.createElement('option');o.textContent=n;o.value=n;sel.appendChild(o)});
+  if(list.includes(keep))sel.value=keep;
+}
+try{fillNames(JSON.parse(localStorage.getItem('names')||'[]'))}catch(e){}
+if(ENDPOINT)fetch(ENDPOINT+'?action=names').then(r=>r.json()).then(j=>{if(j.ok){localStorage.setItem('names',JSON.stringify(j.names));fillNames(j.names)}}).catch(()=>{});
+sel.onchange=()=>localStorage.setItem('nama',sel.value);
 
 if(navigator.geolocation){
   navigator.geolocation.watchPosition(
@@ -56,8 +64,8 @@ async function getAddr(la,lo){
   }catch(e){return ''}
 }
 async function send(jenis){
-  const nama=$('nama').value.trim();
-  if(!nama){show('Sila isi nama dahulu.','err');return}
+  const nama=sel.value;
+  if(!nama){show('Sila pilih nama dahulu.','err');return}
   if(!ENDPOINT){show('Belum disambung ke sheet (ENDPOINT kosong).','err');return}
   if(!pos){show('GPS belum sedia. Tunggu sebentar.','err');return}
   const btns=document.querySelectorAll('button');btns.forEach(b=>b.disabled=true);
