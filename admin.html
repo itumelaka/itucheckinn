@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITU CheckInn - Admin</title>
+<link rel="icon" href="favicon.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#e2e8f0}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#111c33;border-bottom:1px solid #1e293b}
+header img{width:32px;height:32px;border-radius:8px}
+header h1{font-size:17px;margin:0;flex:1}
+header small{opacity:.6;font-size:12px}
+main{padding:16px;max-width:1100px;margin:auto}
+#login{text-align:center;padding:60px 16px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+nav button,.btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer}
+nav button.on,.btn.pri{background:#2563eb;border-color:#2563eb;color:#fff}
+.card{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+label{font-size:12px;opacity:.7;display:block;margin-bottom:3px}
+input,select,textarea{background:#0b1222;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px}
+textarea{width:100%;min-height:240px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #1e293b;vertical-align:top}
+th{opacity:.7;font-weight:600;position:sticky;top:0;background:#111c33}
+.tw{overflow:auto;max-height:65vh}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px}
+.in{background:#14532d;color:#bbf7d0}.out{background:#334155;color:#e2e8f0}.warn{background:#7c2d12;color:#fed7aa}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:12px}
+.stat b{font-size:26px;display:block}
+a{color:#93c5fd}
+#msg{margin:8px 0;font-size:13px;min-height:18px}
+#modal{display:none;position:fixed;inset:0;background:#000c;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal img{max-width:100%;max-height:90vh;border-radius:10px}
+#report{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  header,main>*:not(#report),#modal{display:none!important}
+  #report{display:block!important}
+  #report table{font-size:11px}
+  #report th,#report td{border-bottom:1px solid #999;color:#000;background:#fff}
+  #report h2,#report h3{color:#000}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-180.png" alt="">
+  <span style="display:flex;gap:8px;background:#fff;border-radius:8px;padding:3px 8px"><img src="logo-jata-rela.png" alt="" style="height:30px;width:auto;border-radius:0"><img src="logo-dvs.png" alt="" style="height:30px;width:auto;border-radius:0"></span>
+  <h1>ITU CheckInn <small>Admin</small></h1>
+  <small id="who"></small>
+  <button class="btn" id="logout" style="display:none">Log keluar</button>
+</header>
+<main>
+  <div id="login">
+    <p>Log masuk dengan akaun Google admin.</p>
+    <div id="gbtn" style="display:inline-block"></div>
+    <div id="msg0" style="margin-top:14px;font-size:13px"></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <nav id="tabs">
+      <button data-t="hari" class="on">Hari Ini</button>
+      <button data-t="rekod">Rekod</button>
+      <button data-t="ring">Ringkasan</button>
+      <button data-t="nama">Nama RELA</button>
+      <button data-t="lapor">Laporan</button>
+    </nav>
+    <div id="msg"></div>
+
+    <section id="t-hari">
+      <div class="stats">
+        <div class="stat"><b id="s-duty">-</b>Sedang bertugas</div>
+        <div class="stat"><b id="s-done">-</b>Sudah OUT hari ini</div>
+        <div class="stat"><b id="s-hrs">-</b>Jam hari ini</div>
+      </div>
+      <div class="card"><div class="tw"><table id="tb-hari"></table></div></div>
+      <button class="btn" id="r-hari">Muat semula</button>
+    </section>
+
+    <section id="t-rekod" style="display:none">
+      <div class="card">
+        <div class="row">
+          <div><label>Dari</label><input type="date" id="rk-from"></div>
+          <div><label>Hingga</label><input type="date" id="rk-to"></div>
+          <div><label>Nama</label><select id="rk-nama"></select></div>
+          <button class="btn pri" id="rk-go">Papar</button>
+        </div>
+        <div class="tw"><table id="tb-rekod"></table></div>
+      </div>
+    </section>
+
+    <section id="t-ring" style="display:none">
+      <div class="card">
+        <div class="row">
+          <div><label>Bulan</label><input type="month" id="rg-bulan"></div>
+          <button class="btn pri" id="rg-go">Papar</button>
+        </div>
+        <div class="tw"><table id="tb-ring"></table></div>
+      </div>
+    </section>
+
+    <section id="t-nama" style="display:none">
+      <div class="card">
+        <p style="margin-top:0;font-size:13px;opacity:.8">Satu nama setiap baris. Senarai ini keluar dalam dropdown app guard.</p>
+        <textarea id="nm-text"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn pri" id="nm-save">Simpan senarai</button></div>
+      </div>
+    </section>
+
+    <section id="t-lapor" style="display:none">
+      <div class="card">
+        <div class="row">
+          <div><label>Dari</label><input type="date" id="lp-from"></div>
+          <div><label>Hingga</label><input type="date" id="lp-to"></div>
+          <div><label>Nama</label><select id="lp-nama"></select></div>
+        </div>
+        <div class="row">
+          <button class="btn pri" id="lp-pdf">Jana laporan (PDF / cetak)</button>
+          <button class="btn" id="lp-csv">Muat turun CSV</button>
+        </div>
+        <p style="font-size:12px;opacity:.7;margin:0">PDF: pilih "Save as PDF" pada skrin cetak.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="report"></div>
+</main>
+<div id="modal"><img id="modal-img" alt=""></div>
+
+<script>
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
+const CLIENT_ID = '137290584538-bnildk8bj33kkqfqiv8rc7arvhhmk8r3.apps.googleusercontent.com';
+const TZ = 'Asia/Kuala_Lumpur';
+const $ = id => document.getElementById(id);
+let token = '', email = '', names = [];
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = ms => new Date(ms).toLocaleString('en-GB', {timeZone: TZ, hour12: false});
+const day = ms => new Date(ms).toLocaleDateString('sv-SE', {timeZone: TZ});
+const today = () => day(Date.now());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ' j ' + (m % 60) + ' min'; };
+const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').style.color = bad ? '#fca5a5' : '#94a3b8'; };
+
+function jwtExp(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (e) { return 0; } }
+
+async function api(cmd, extra) {
+  const r = await fetch(ENDPOINT, {method: 'POST', headers: {'Content-Type': 'text/plain'},
+    body: JSON.stringify(Object.assign({action: 'admin', token, cmd}, extra || {}))});
+  const j = await r.json();
+  if (j.auth === false) { logout('Sesi tamat atau tidak dibenarkan. Sila log masuk semula.'); throw new Error('auth'); }
+  if (!j.ok) throw new Error(j.error || 'Gagal');
+  return j;
+}
+
+// ---- Log masuk ----
+function onCred(resp) { token = resp.credential; sessionStorage.setItem('tk', token); start(); }
+function logout(m) {
+  token = ''; sessionStorage.removeItem('tk');
+  $('app').style.display = 'none'; $('login').style.display = ''; $('logout').style.display = 'none'; $('who').textContent = '';
+  $('msg0').textContent = m || '';
+}
+async function start() {
+  try {
+    $('msg0').textContent = 'Menyemak akses...';
+    const j = await api('me');
+    email = j.email; names = j.names;
+    $('who').textContent = email; $('logout').style.display = '';
+    $('login').style.display = 'none'; $('app').style.display = '';
+    fillNames(); show('hari');
+  } catch (e) { if (e.message !== 'auth') $('msg0').textContent = 'Gagal: ' + e.message; }
+}
+function initGis() {
+  if (!window.google || !google.accounts) return setTimeout(initGis, 300);
+  google.accounts.id.initialize({client_id: CLIENT_ID, callback: onCred, auto_select: false});
+  google.accounts.id.renderButton($('gbtn'), {theme: 'filled_blue', size: 'large', text: 'signin_with'});
+}
+$('logout').onclick = () => { if (window.google) google.accounts.id.disableAutoSelect(); logout(''); };
+window.addEventListener('load', () => {
+  initGis();
+  const t = sessionStorage.getItem('tk');
+  if (t && jwtExp(t) > Date.now() + 60000) { token = t; start(); }
+});
+
+// ---- Tab ----
+function show(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('main section').forEach(s => s.style.display = s.id === 't-' + t ? '' : 'none');
+  say('');
+  if (t === 'hari') loadHari();
+  if (t === 'nama') $('nm-text').value = names.join('\n');
+}
+$('tabs').onclick = e => { if (e.target.dataset.t) show(e.target.dataset.t); };
+function fillNames() {
+  const o = '<option value="">Semua</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  $('rk-nama').innerHTML = o; $('lp-nama').innerHTML = o;
+  $('rk-to').value = $('lp-to').value = today();
+  $('rk-from').value = $('lp-from').value = addDays(today(), -7);
+  $('rg-bulan').value = today().slice(0, 7);
+}
+
+// ---- Pasangan IN/OUT ----
+function sessions(rows) {
+  const open = {}, out = [];
+  rows.slice().sort((a, b) => a.ms - b.ms).forEach(r => {
+    if (r.jenis === 'IN') {
+      if (open[r.nama]) out.push({nama: r.nama, in: open[r.nama], out: null, h: null, note: 'Tiada OUT'});
+      open[r.nama] = r;
+    } else {
+      const i = open[r.nama];
+      if (i) { out.push({nama: r.nama, in: i, out: r, h: (r.ms - i.ms) / 3600000}); delete open[r.nama]; }
+      else out.push({nama: r.nama, in: null, out: r, h: null, note: 'Tiada IN'});
+    }
+  });
+  Object.keys(open).forEach(n => out.push({nama: n, in: open[n], out: null, h: null, open: true}));
+  return out.sort((a, b) => ((a.in || a.out).ms) - ((b.in || b.out).ms));
+}
+
+// ---- Hari Ini ----
+async function loadHari() {
+  say('Memuatkan...');
+  try {
+    const j = await api('data', {from: addDays(today(), -1), to: today()});
+    const ss = sessions(j.rows);
+    const duty = ss.filter(s => s.open);
+    const doneToday = ss.filter(s => s.out && day(s.out.ms) === today());
+    const hrs = doneToday.reduce((a, s) => a + (s.h || 0), 0);
+    $('s-duty').textContent = duty.length; $('s-done').textContent = doneToday.length; $('s-hrs').textContent = hrs.toFixed(1);
+    const rows = duty.concat(doneToday.slice().reverse());
+    $('tb-hari').innerHTML = '<tr><th>Nama</th><th>Status</th><th>IN</th><th>OUT</th><th>Tempoh</th></tr>' +
+      (rows.map(s => `<tr><td>${esc(s.nama)}</td><td><span class="badge ${s.open ? 'in' : 'out'}">${s.open ? 'Bertugas' : 'Selesai'}</span></td>` +
+        `<td>${s.in ? fmt(s.in.ms) : '-'}</td><td>${s.out ? fmt(s.out.ms) : '-'}</td>` +
+        `<td>${s.open ? hm((Date.now() - s.in.ms) / 3600000) + ' (setakat ini)' : (s.h != null ? hm(s.h) : esc(s.note || ''))}</td></tr>`).join('') || '<tr><td colspan="5">Tiada rekod.</td></tr>');
+    say('Dikemas kini ' + fmt(Date.now()));
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+}
+$('r-hari').onclick = loadHari;
+
+// ---- Rekod ----
+let lastRows = [];
+$('rk-go').onclick = async () => {
+  say('Memuatkan...');
+  try {
+    const j = await api('data', {from: $('rk-from').value, to: $('rk-to').value});
+    const n = $('rk-nama').value;
+    lastRows = j.rows.filter(r => !n || r.nama === n).reverse();
+    $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Gambar</th></tr>' +
+      (lastRows.map((r, i) => `<tr><td>${fmt(r.ms)}</td><td>${esc(r.nama)}</td><td><span class="badge ${r.jenis === 'IN' ? 'in' : 'out'}">${esc(r.jenis)}</span></td>` +
+        `<td>${r.lat !== '' ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lon)}">${esc(String(r.alamat || 'Peta').slice(0, 60))}</a>` : '-'}</td>` +
+        `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td></tr>`).join('') || '<tr><td colspan="5">Tiada rekod.</td></tr>');
+    say(lastRows.length + ' rekod');
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+$('tb-rekod').onclick = async e => {
+  const i = e.target.dataset.i; if (i == null) return;
+  e.target.textContent = '...';
+  try {
+    const j = await api('foto', {url: lastRows[i].foto});
+    $('modal-img').src = j.data; $('modal').style.display = 'flex';
+  } catch (er) { if (er.message !== 'auth') say(er.message, 1); }
+  e.target.textContent = 'Lihat';
+};
+$('modal').onclick = () => { $('modal').style.display = 'none'; $('modal-img').src = ''; };
+
+// ---- Ringkasan ----
+function summarize(rows) {
+  const by = {};
+  sessions(rows).forEach(s => {
+    const o = by[s.nama] = by[s.nama] || {days: new Set(), n: 0, h: 0, open: 0};
+    if (s.in) o.days.add(day(s.in.ms));
+    if (s.h != null) { o.n++; o.h += s.h; } else o.open++;
+  });
+  return by;
+}
+$('rg-go').onclick = async () => {
+  const b = $('rg-bulan').value; if (!b) return;
+  const last = new Date(Date.UTC(+b.slice(0, 4), +b.slice(5), 0)).getUTCDate();
+  say('Memuatkan...');
+  try {
+    const j = await api('data', {from: b + '-01', to: b + '-' + String(last).padStart(2, '0')});
+    const by = summarize(j.rows), ks = Object.keys(by).sort();
+    $('tb-ring').innerHTML = '<tr><th>Nama</th><th>Hari bertugas</th><th>Sesi lengkap</th><th>Jumlah jam</th><th>Tidak lengkap</th></tr>' +
+      (ks.map(k => `<tr><td>${esc(k)}</td><td>${by[k].days.size}</td><td>${by[k].n}</td><td>${by[k].h.toFixed(2)} (${hm(by[k].h)})</td><td>${by[k].open}</td></tr>`).join('') || '<tr><td colspan="5">Tiada rekod.</td></tr>');
+    say('');
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+
+// ---- Nama RELA ----
+$('nm-save').onclick = async () => {
+  say('Menyimpan...');
+  try {
+    const j = await api('names_set', {names: $('nm-text').value.split('\n')});
+    names = j.names; $('nm-text').value = names.join('\n'); fillNames(); say('Disimpan: ' + names.length + ' nama');
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+
+// ---- Laporan ----
+async function reportData() {
+  const f = $('lp-from').value, t = $('lp-to').value, n = $('lp-nama').value;
+  if (!f || !t || f > t) throw new Error('Tarikh tidak sah');
+  const j = await api('data', {from: f, to: t});
+  return {f, t, n, rows: j.rows.filter(r => !n || r.nama === n)};
+}
+$('lp-pdf').onclick = async () => {
+  say('Menjana...');
+  try {
+    const {f, t, n, rows} = await reportData();
+    const ss = sessions(rows), by = {};
+    ss.forEach(s => (by[s.nama] = by[s.nama] || []).push(s));
+    let total = 0;
+    const body = Object.keys(by).sort().map(k => {
+      const sub = by[k].reduce((a, s) => a + (s.h || 0), 0); total += sub;
+      return `<h3>${esc(k)}</h3><table><tr><th>Tarikh</th><th>IN</th><th>OUT</th><th>Tempoh</th><th>Catatan</th></tr>` +
+        by[k].map(s => `<tr><td>${day((s.in || s.out).ms)}</td><td>${s.in ? fmt(s.in.ms).slice(12) : '-'}</td><td>${s.out ? fmt(s.out.ms).slice(12) : '-'}</td><td>${s.h != null ? hm(s.h) : '-'}</td><td>${esc(s.open ? 'Belum OUT' : s.note || '')}</td></tr>`).join('') +
+        `<tr><th colspan="3">Jumlah ${esc(k)}</th><th colspan="2">${sub.toFixed(2)} jam (${hm(sub)})</th></tr></table>`;
+    }).join('') || '<p>Tiada rekod dalam tempoh ini.</p>';
+    $('report').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><img src="logo-jata-rela.png" height="48" alt=""><img src="logo-dvs.png" height="48" alt=""><div><h2 style="margin:0">Laporan Kehadiran ITU CheckInn</h2>` +
+      `<div>${f} hingga ${t}${n ? ' | ' + esc(n) : ' | Semua anggota'}</div></div></div><hr>` + body +
+      `<p><b>Jumlah keseluruhan: ${total.toFixed(2)} jam (${hm(total)})</b></p><p style="font-size:11px">Dijana oleh ${esc(email)} pada ${fmt(Date.now())}</p>`;
+    say('');
+    setTimeout(() => window.print(), 200);
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+$('lp-csv').onclick = async () => {
+  say('Menjana...');
+  try {
+    const {f, t, rows} = await reportData();
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['Nama', 'Tarikh IN', 'Masa IN', 'Tarikh OUT', 'Masa OUT', 'Tempoh (jam)', 'Tempoh', 'Catatan'].map(q).join(',')];
+    sessions(rows).forEach(s => {
+      const a = s.in ? fmt(s.in.ms).split(', ') : ['', ''], b = s.out ? fmt(s.out.ms).split(', ') : ['', ''];
+      lines.push([s.nama, a[0], a[1], b[0], b[1], s.h != null ? s.h.toFixed(2) : '', s.h != null ? hm(s.h) : '', s.open ? 'Belum OUT' : (s.note || '')].map(q).join(','));
+    });
+    const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = `laporan-checkinn-${f}-${t}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    say('CSV dimuat turun');
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+</script>
+</body>
+</html>
