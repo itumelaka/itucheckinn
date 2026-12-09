@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="fx.css">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -42,7 +43,8 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Pilih atau taip nama, snap gambar, kemudian tekan CHECK IN atau CHECK OUT.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 10</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 11</div>
+<script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
@@ -85,7 +87,7 @@ async function send(jenis){
   if(!fotoUrl){show('Gambar wajib. Tekan SNAP GAMBAR dahulu.','err');return}
   if(!pos){show('GPS belum sedia. Tunggu sebentar.','err');return}
   const btns=document.querySelectorAll('button');btns.forEach(b=>b.disabled=true);
-  show('Menghantar...');
+  show('Menghantar...');FX.busy('Menghantar rekod','Sila tunggu sebentar...');
   const {latitude:lat,longitude:lon,accuracy:acc}=pos.coords;
   const masa=new Date().toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour12:false});
   try{
@@ -93,9 +95,9 @@ async function send(jenis){
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({masa,nama,jenis,lat,lon,acc:Math.round(acc),alamat,peranti:navigator.userAgent,foto:fotoUrl})});
     const j=await r.json();
-    if(j.ok){show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}${fotoUrl?'\n':''}`,'ok');fotoUrl='';cv.style.display='none';updateBtns()}
-    else show('Gagal: '+(j.error||'tidak diketahui'),'err');
-  }catch(e){show('Gagal hantar. Semak internet dan cuba lagi. Rekod belum disimpan.','err')}
+    if(j.ok){show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}${fotoUrl?'\n':''}`,'ok');FX.done(jenis==='IN'?'CHECK IN berjaya':'CHECK OUT berjaya',nama+'\n'+masa,true);fotoUrl='';cv.style.display='none';updateBtns()}
+    else{show('Gagal: '+(j.error||'tidak diketahui'),'err');FX.done('Gagal',j.error||'tidak diketahui',false)}
+  }catch(e){show('Gagal hantar. Semak internet dan cuba lagi. Rekod belum disimpan.','err');FX.done('Gagal hantar','Semak internet dan cuba lagi.\nRekod belum disimpan.',false)}
   btns.forEach(b=>b.disabled=false);updateBtns();
 }
 $('msg').style.whiteSpace='pre-line';
@@ -109,7 +111,7 @@ $('snap').onclick=()=>{if(!getNama()){show('Sila pilih atau taip nama dahulu.','
 function wrapText(t,max){const out=[];let line='';for(const w of t.split(' ')){if(ctx.measureText(line+' '+w).width>max&&line){out.push(line);line=w}else line=(line?line+' ':'')+w}if(line)out.push(line);return out}
 cam.onchange=async e=>{
   const f=e.target.files[0]; if(!f)return;
-  const now=new Date(); show('Memproses gambar...');
+  const now=new Date(); show('Memproses gambar...');FX.busy('Memproses gambar','Menambah cap masa dan lokasi...');
   const img=new Image(); img.src=URL.createObjectURL(f); await img.decode();
   const sc=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight));
   const w=Math.round(img.naturalWidth*sc), h=Math.round(img.naturalHeight*sc);
@@ -126,16 +128,16 @@ cam.onchange=async e=>{
   ctx.fillStyle='#fff'; ctx.textBaseline='top'; all.forEach((l,i)=>ctx.fillText(l,pad,h-bh+pad+i*lh));
   cv.style.display='block'; $('save').style.display='none'; fotoUrl=''; updateBtns();
   URL.revokeObjectURL(img.src); e.target.value='';
-  show('Memuat naik gambar ke Drive...');
+  show('Memuat naik gambar ke Drive...');FX.set('Memuat naik gambar','Menyimpan ke Google Drive...');
   try{
     const up=document.createElement('canvas'),us=Math.min(1,1600/Math.max(w,h));
     up.width=Math.round(w*us);up.height=Math.round(h*us);up.getContext('2d').drawImage(cv,0,0,up.width,up.height);
     const data=up.toDataURL('image/jpeg',0.8);
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'foto',nama:nm,foto:data})});
     const j=await r.json();
-    if(j.ok){fotoUrl=j.url;updateBtns();show('Gambar disimpan dalam Drive. Sekarang tekan CHECK IN atau CHECK OUT.','ok')}
-    else{show('Gambar gagal disimpan: '+(j.error||'tidak diketahui'),'err');$('save').style.display='block'}
-  }catch(err){show('Gambar gagal dimuat naik. Semak internet. Anda boleh simpan ke fon.','err');$('save').style.display='block'}
+    if(j.ok){fotoUrl=j.url;updateBtns();show('Gambar disimpan dalam Drive. Sekarang tekan CHECK IN atau CHECK OUT.','ok');FX.done('Gambar disimpan','Sekarang tekan CHECK IN atau CHECK OUT.',true)}
+    else{show('Gambar gagal disimpan: '+(j.error||'tidak diketahui'),'err');FX.done('Gambar gagal disimpan',j.error||'tidak diketahui',false);$('save').style.display='block'}
+  }catch(err){show('Gambar gagal dimuat naik. Semak internet. Anda boleh simpan ke fon.','err');FX.done('Gambar gagal dimuat naik','Semak internet. Anda boleh simpan ke fon.',false);$('save').style.display='block'}
 };
 $('save').onclick=()=>cv.toBlob(async b=>{
   const name='CheckInn_'+Date.now()+'.jpg', file=new File([b],name,{type:'image/jpeg'});

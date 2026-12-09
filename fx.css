@@ -1,0 +1,65 @@
+/* ITU CheckInn - kesan butang 3D dan popup loading (gaya kaca seperti eOuting) */
+:root{--fx-green:#57d98c}
+
+/* ---- Butang 3D ---- */
+html body button, html body .btn, html body #adm{
+  --d:6px; --e:#0b1222;
+  position:relative; overflow:hidden; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%) !important;
+  border-bottom:0;
+  box-shadow:0 var(--d) 0 var(--e),0 calc(var(--d) + 4px) 16px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  transform:translateY(0);
+  transition:transform .09s ease,box-shadow .09s ease,filter .15s ease,opacity .2s;
+  animation:fx-pop .45s cubic-bezier(.2,.9,.3,1.3) backwards;
+}
+html body #in{--e:#14532d} html body #out{--e:#7f1d1d} html body #snap{--e:#1e3a8a}
+html body #save{--e:#0f172a} html body #adm{--e:#0b1222}
+html body .btn.pri, html body nav button.on{--e:#1e3a8a}
+html body td .btn{--d:3px}
+@media (hover:hover){
+  html body button:not(:disabled):hover, html body .btn:hover, html body #adm:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 calc(var(--d) + 2px) 0 var(--e),0 calc(var(--d) + 8px) 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+}
+html body button:not(:disabled):active, html body .btn:active, html body #adm:active{
+  transform:translateY(calc(var(--d) - 1px));
+  box-shadow:0 1px 0 var(--e),0 2px 6px rgba(0,0,0,.35),inset 0 2px 6px rgba(0,0,0,.25);
+  filter:brightness(.95);
+}
+html body button:disabled{transform:translateY(calc(var(--d) - 3px));box-shadow:0 3px 0 var(--e),inset 0 1px 0 rgba(255,255,255,.12);filter:grayscale(.3)}
+nav button, #tabs button{animation-delay:calc(var(--i,0) * 40ms)}
+@keyframes fx-pop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+
+/* kesan riak */
+.fx-rip{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:fx-rip .55s ease-out forwards}
+@keyframes fx-rip{to{transform:scale(1);opacity:0}}
+
+/* ---- Popup loading / selesai ---- */
+#fx-ov{position:fixed;inset:0;z-index:10000;display:none;place-items:center;padding:16px;
+  background:rgba(15,23,42,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#fx-ov.on{display:grid;animation:fx-fade .2s ease backwards}
+#fx-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;min-width:250px;max-width:340px;padding:28px 26px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 24px 60px rgba(0,0,0,.45);color:#f8fafc;animation:fx-rise .4s ease backwards}
+#fx-card strong{font-size:18px;display:block}
+#fx-card p{margin:4px 0 0;font-size:14px;opacity:.85;white-space:pre-line}
+#fx-orb{width:96px;height:96px;position:relative;flex:0 0 auto}
+#fx-orb i{position:absolute;left:6px;top:6px;width:38px;height:38px;border-radius:11px;box-sizing:border-box;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);animation:fx-tile 1.6s cubic-bezier(.6,0,.3,1) infinite}
+#fx-orb i:nth-child(2){animation-delay:-.4s} #fx-orb i:nth-child(3){animation-delay:-.8s} #fx-orb i:nth-child(4){animation-delay:-1.2s}
+#fx-orb i:nth-child(odd){border-color:rgba(87,217,140,.7);background:rgba(87,217,140,.32)}
+#fx-bar{width:38px;height:4px;border-radius:4px;background:var(--fx-green);animation:fx-bar 1.6s ease-in-out infinite}
+@keyframes fx-tile{0%,100%{transform:translate(0,0)}25%{transform:translate(46px,0)}50%{transform:translate(46px,46px)}75%{transform:translate(0,46px)}}
+@keyframes fx-bar{50%{width:140px}}
+@keyframes fx-fade{from{opacity:0}}
+@keyframes fx-rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* keputusan */
+#fx-res{width:84px;height:84px}
+#fx-res circle{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:226;animation:fx-draw .6s ease forwards}
+#fx-res path{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:fx-draw .4s .45s ease forwards}
+#fx-card.ok #fx-res{color:var(--fx-green)} #fx-card.bad #fx-res{color:#f87171}
+#fx-res circle,#fx-res path{stroke:currentColor}
+#fx-card.bad{animation:fx-shake .45s ease}
+@keyframes fx-draw{to{stroke-dashoffset:0}}
+@keyframes fx-shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#fx-hint{font-size:12px;opacity:.6}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+@media print{#fx-ov{display:none !important}}

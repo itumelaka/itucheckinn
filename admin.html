@@ -49,6 +49,7 @@ a{color:#93c5fd}
   #report h2,#report h3{color:#000}
 }
 </style>
+<link rel="stylesheet" href="fx.css">
 </head>
 <body>
 <header>
@@ -136,6 +137,7 @@ a{color:#93c5fd}
 </main>
 <div id="modal"><img id="modal-img" alt=""></div>
 
+<script src="fx.js"></script>
 <script>
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
 const CLIENT_ID = '137290584538-bnildk8bj33kkqfqiv8rc7arvhhmk8r3.apps.googleusercontent.com';
@@ -153,12 +155,18 @@ const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').style.color =
 
 function jwtExp(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (e) { return 0; } }
 
+const FXL = {me: ['Mengesahkan akaun', 'Menyemak akses admin...'], data: ['Memuatkan rekod', 'Mengambil data daripada Sheet...'], foto: ['Memuat gambar', 'Mengambil gambar daripada Drive...'], names_set: ['Menyimpan senarai', 'Mengemas kini senarai nama...']};
 async function api(cmd, extra) {
-  const r = await fetch(ENDPOINT, {method: 'POST', headers: {'Content-Type': 'text/plain'},
-    body: JSON.stringify(Object.assign({action: 'admin', token, cmd}, extra || {}))});
-  const j = await r.json();
+  const L = FXL[cmd]; if (L) FX.busy(L[0], L[1]);
+  let j;
+  try {
+    const r = await fetch(ENDPOINT, {method: 'POST', headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify(Object.assign({action: 'admin', token, cmd}, extra || {}))});
+    j = await r.json();
+  } finally { if (L) FX.idle(); }
   if (j.auth === false) { logout('Sesi tamat atau tidak dibenarkan. Sila log masuk semula.'); throw new Error('auth'); }
   if (!j.ok) throw new Error(j.error || 'Gagal');
+  if (cmd === 'names_set') FX.done('Berjaya disimpan', 'Senarai nama dikemas kini.', true);
   return j;
 }
 
