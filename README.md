@@ -1,0 +1,59 @@
+# ITU CheckInn
+
+PWA (iOS dan Android) untuk pengawal ITU RELA merekod CHECK IN / CHECK OUT di ITU Masjid Tanah.
+Setiap rekod wajib ada gambar kamera, lokasi GPS dan cap masa. Data disimpan dalam Google Sheet, gambar dalam Google Drive.
+
+Laman: https://itumelaka.github.io/itucheckinn/
+
+## Ciri
+
+**Halaman guard (`index.html`)**
+- Pilih nama dari dropdown, atau taip nama jika tiada dalam senarai.
+- SNAP GAMBAR: ambil gambar kamera, cap nama, masa dan lokasi, kemudian muat naik ke Drive.
+- CHECK IN / CHECK OUT hanya aktif selepas gambar berjaya disimpan.
+- Butang 3D beranimasi, popup loading dan popup selesai (`fx.css`, `fx.js`).
+- Butang ADMIN SIGN IN ke halaman admin.
+
+**Halaman admin (`admin.html`)**
+- Log masuk Google (Google Identity Services), hanya emel dalam senarai admin.
+- Tab: Hari Ini, Rekod (dengan gambar), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
+- Laporan PDF (cetak) dan CSV mengikut tarikh, boleh dijana bila-bila masa.
+- Penanda perhatian: nama manual, GPS lemah, tiada pasangan IN/OUT.
+- Setiap sesi dan laporan direkod dalam tab `LogAdmin` di Sheet.
+
+## Struktur
+
+| Fail | Fungsi |
+|---|---|
+| `index.html` | Halaman guard |
+| `admin.html` | Halaman admin dan laporan |
+| `fx.css`, `fx.js` | Butang 3D, popup loading/selesai |
+| `sw.js` | Service worker (network-first, cache `checkinn-vNN`) |
+| `manifest.json`, `icon-*.png`, `logo*.png/svg` | PWA dan logo |
+
+Backend ialah Google Apps Script (`Code.gs`) dan **tidak disimpan dalam repo ini**. Senarai nama guard dan emel admin berada dalam skrip tersebut.
+
+## Backend (Apps Script)
+
+- POST `text/plain` (elak CORS preflight). Satu baris Sheet1 setiap rekod, masa dari pelayan (Asia/Kuala_Lumpur).
+- `action=foto`: simpan JPEG ke folder Drive `ITU CheckInn Gambar`.
+- `action=admin`: token Google disahkan di pelayan (tokeninfo, `aud`, emel disahkan, tamat tempoh, senarai admin). Gambar untuk admin dihantar sebagai base64, tiada perkongsian Drive.
+- Tempoh dikira pada baris OUT dengan formula `MAXIFS`.
+- Kemas kini: Deploy, Manage deployments, ikon pensel, Version "New version", Deploy. URL kekal sama.
+
+## Kemas kini app
+
+1. Ubah fail, naikkan nombor `versi` pada `index.html` dan cache `checkinn-vNN` dalam `sw.js`.
+2. Push ke `main`. GitHub Pages siap dalam 1 hingga 2 minit.
+3. Pengguna buka semula app atau refresh dua kali untuk dapat versi baru.
+
+## Tambah admin baharu
+
+Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (projek `itu-checkinn`) **dan** dalam `ADMINS` di Code.gs, kemudian deploy versi baharu.
+
+## Status
+
+Versi semasa: 11a.
+- Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
+- Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.
+- Baris dan gambar ujian lama dalam Sheet1 dan Drive perlu dipadam secara manual.
