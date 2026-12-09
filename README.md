@@ -8,6 +8,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 ## Ciri
 
 **Halaman guard (`index.html`)**
+- Langkah bernombor 1, 2, 3: pilih nama, snap gambar, tekan CHECK IN/OUT.
 - Pilih nama dari dropdown, atau taip nama jika tiada dalam senarai.
 - SNAP GAMBAR: ambil gambar kamera, cap nama, masa dan lokasi, kemudian muat naik ke Drive.
 - CHECK IN / CHECK OUT hanya aktif selepas gambar berjaya disimpan.
@@ -53,7 +54,7 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 13.
+Versi semasa: 14.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
 - Galeri: lulus ujian mock; gambar sebenar dari Drive dan prestasi bila rekod banyak belum disahkan.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.

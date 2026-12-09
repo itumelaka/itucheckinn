@@ -25,6 +25,10 @@ button{display:block;width:100%;padding:22px;border:0;border-radius:14px;font-si
 #in{background:#16a34a}#out{background:#dc2626}#snap{background:#2563eb}#save{background:#334155}
 canvas{width:100%;border-radius:10px;margin:4px 0 12px;display:none}
 button:disabled{opacity:.5}
+.step{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:6px 0 8px}
+.step i{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-style:normal;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #1e3a8a}
+.step small{display:block;font-weight:400;opacity:.7;font-size:12px}
+.step.done i{background:#16a34a;box-shadow:0 3px 0 #14532d}
 #gps{font-size:13px;opacity:.8;margin-bottom:12px}
 #msg{margin-top:12px;padding:14px;border-radius:10px;background:#1e293b;font-size:15px;min-height:50px}
 .ok{border-left:5px solid #22c55e}.err{border-left:5px solid #ef4444}
@@ -33,17 +37,20 @@ button:disabled{opacity:.5}
 <body>
 <div id="logos"><img src="logo-jata-rela.png" alt="Jata Negara dan RELA"><img src="logo-dvs.png" alt="Jabatan Perkhidmatan Veterinar"></div>
 <h1><img src="logo.svg" width="38" height="38" alt="" style="border-radius:9px"> ITU CheckInn</h1>
+<div class="step"><i>1</i><span>Pilih nama anda<small>Taip sendiri jika nama tiada dalam senarai</small></span></div>
 <select id="nama"><option value="">Pilih nama anda</option></select>
 <input id="manual" type="text" placeholder="Atau taip nama (jika tiada dalam senarai)" autocomplete="off">
 <div id="gps">Menunggu GPS...</div>
+<div class="step" id="st2"><i>2</i><span>Snap gambar<small>Wajib. Ambil gambar diri di lokasi</small></span></div>
 <button id="snap">📷 SNAP GAMBAR</button>
 <canvas id="cv"></canvas>
 <button id="save" style="display:none">💾 Simpan gambar ke fon</button>
+<div class="step" id="st3"><i>3</i><span>Tekan CHECK IN atau CHECK OUT<small>IN bila mula bertugas, OUT bila tamat bertugas</small></span></div>
 <button id="in" disabled>✅ CHECK IN</button>
 <button id="out" disabled>🚪 CHECK OUT</button>
-<div id="msg">Pilih atau taip nama, snap gambar, kemudian tekan CHECK IN atau CHECK OUT.</div>
+<div id="msg">Ikut langkah 1, 2 dan 3 di atas.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 13</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 14</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
@@ -51,7 +58,7 @@ const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck
 
 const $=id=>document.getElementById(id);
 let pos=null, fotoUrl='';
-function updateBtns(){$('in').disabled=$('out').disabled=!fotoUrl}
+function updateBtns(){$('in').disabled=$('out').disabled=!fotoUrl;$('st2').classList.toggle('done',!!fotoUrl)}
 const sel=$('nama');
 function fillNames(list){
   const keep=localStorage.getItem('nama')||'';
