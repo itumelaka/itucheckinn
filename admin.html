@@ -164,7 +164,7 @@ async function api(cmd, extra) {
       body: JSON.stringify(Object.assign({action: 'admin', token, cmd}, extra || {}))});
     j = await r.json();
   } finally { if (L) FX.idle(); }
-  if (j.auth === false) { logout('Sesi tamat atau tidak dibenarkan. Sila log masuk semula.'); throw new Error('auth'); }
+  if (j.auth === false) { logout(j.error || 'Sesi tamat atau tidak dibenarkan. Sila log masuk semula.'); throw new Error('auth'); }
   if (!j.ok) throw new Error(j.error || 'Gagal');
   if (cmd === 'names_set') FX.done('Berjaya disimpan', 'Senarai nama dikemas kini.', true);
   return j;
