@@ -1,5 +1,5 @@
-const C='checkinn-v8';
-const F=['./','index.html','manifest.json','icon-180.png','logo.svg','favicon.png'];
+const C='checkinn-v9';
+const F=['./','index.html','manifest.json','icon-180.png','logo.svg','logo-jata-rela.png','logo-dvs.png','favicon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(
   caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
