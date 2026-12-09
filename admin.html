@@ -29,6 +29,9 @@ th{opacity:.7;font-weight:600;position:sticky;top:0;background:#111c33}
 .tw{overflow:auto;max-height:65vh}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px}
 .in{background:#14532d;color:#bbf7d0}.out{background:#334155;color:#e2e8f0}.warn{background:#7c2d12;color:#fed7aa}
+.flag{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;background:#7c2d12;color:#fed7aa;margin-right:4px}
+.att{border-left:4px solid #f59e0b}.att ul{margin:6px 0 0;padding-left:18px;font-size:13px}.okc{border-left:4px solid #22c55e}
+.sig{display:flex;gap:40px;margin-top:50px}.sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:11px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .stat{background:#111c33;border:1px solid #1e293b;border-radius:12px;padding:12px}
 .stat b{font-size:26px;display:block}
@@ -78,6 +81,7 @@ a{color:#93c5fd}
         <div class="stat"><b id="s-done">-</b>Sudah OUT hari ini</div>
         <div class="stat"><b id="s-hrs">-</b>Jam hari ini</div>
       </div>
+      <div class="card" id="att"></div>
       <div class="card"><div class="tw"><table id="tb-hari"></table></div></div>
       <button class="btn" id="r-hari">Muat semula</button>
     </section>
@@ -221,6 +225,11 @@ function sessions(rows) {
   return out.sort((a, b) => ((a.in || a.out).ms) - ((b.in || b.out).ms));
 }
 
+// ---- Bendera kelainan ----
+const isManual = r => names.indexOf(r.nama) < 0;
+const poorGps = r => typeof r.acc === 'number' && r.acc > 100;
+const flagsOf = r => [isManual(r) ? 'Nama manual' : '', poorGps(r) ? 'GPS lemah (' + Math.round(r.acc) + ' m)' : ''].filter(Boolean);
+
 // ---- Hari Ini ----
 async function loadHari() {
   say('Memuatkan...');
@@ -236,6 +245,13 @@ async function loadHari() {
       (rows.map(s => `<tr><td>${esc(s.nama)}</td><td><span class="badge ${s.open ? 'in' : 'out'}">${s.open ? 'Bertugas' : 'Selesai'}</span></td>` +
         `<td>${s.in ? fmt(s.in.ms) : '-'}</td><td>${s.out ? fmt(s.out.ms) : '-'}</td>` +
         `<td>${s.open ? hm((Date.now() - s.in.ms) / 3600000) + ' (setakat ini)' : (s.h != null ? hm(s.h) : esc(s.note || ''))}</td></tr>`).join('') || '<tr><td colspan="5">Tiada rekod.</td></tr>');
+    const notes = [];
+    duty.forEach(s => { const h = (Date.now() - s.in.ms) / 3600000; if (h > 12) notes.push(`${esc(s.nama)} masih bertugas ${hm(h)} (IN ${fmt(s.in.ms)}), semak sama ada terlupa CHECK OUT.`); });
+    doneToday.forEach(s => { if (s.h != null && s.h > 16) notes.push(`${esc(s.nama)} tempoh ${hm(s.h)} luar biasa panjang.`); });
+    ss.filter(s => s.note === 'Tiada IN' && s.out && day(s.out.ms) === today()).forEach(s => notes.push(`${esc(s.nama)} CHECK OUT tanpa CHECK IN.`));
+    j.rows.filter(r => day(r.ms) === today()).forEach(r => { const f = flagsOf(r); if (f.length) notes.push(`${esc(r.nama)} ${esc(r.jenis)} ${fmt(r.ms).slice(12)}: ${esc(f.join(', '))}.`); });
+    $('att').className = 'card ' + (notes.length ? 'att' : 'okc');
+    $('att').innerHTML = notes.length ? `<b>Perhatian (${notes.length})</b><ul>${notes.map(n => '<li>' + n + '</li>').join('')}</ul>` : '<b>Tiada kelainan dikesan hari ini.</b>';
     say('Dikemas kini ' + fmt(Date.now()));
   } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
 }
@@ -249,10 +265,11 @@ $('rk-go').onclick = async () => {
     const j = await api('data', {from: $('rk-from').value, to: $('rk-to').value});
     const n = $('rk-nama').value;
     lastRows = j.rows.filter(r => !n || r.nama === n).reverse();
-    $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Gambar</th></tr>' +
+    $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Catatan</th><th>Gambar</th></tr>' +
       (lastRows.map((r, i) => `<tr><td>${fmt(r.ms)}</td><td>${esc(r.nama)}</td><td><span class="badge ${r.jenis === 'IN' ? 'in' : 'out'}">${esc(r.jenis)}</span></td>` +
         `<td>${r.lat !== '' ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lon)}">${esc(String(r.alamat || 'Peta').slice(0, 60))}</a>` : '-'}</td>` +
-        `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td></tr>`).join('') || '<tr><td colspan="5">Tiada rekod.</td></tr>');
+        `<td>${flagsOf(r).map(f => `<span class="flag">${esc(f)}</span>`).join('') || '-'}</td>` +
+        `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td></tr>`).join('') || '<tr><td colspan="6">Tiada rekod.</td></tr>');
     say(lastRows.length + ' rekod');
   } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
 };
@@ -312,16 +329,22 @@ $('lp-pdf').onclick = async () => {
     const {f, t, n, rows} = await reportData();
     const ss = sessions(rows), by = {};
     ss.forEach(s => (by[s.nama] = by[s.nama] || []).push(s));
-    let total = 0;
-    const body = Object.keys(by).sort().map(k => {
-      const sub = by[k].reduce((a, s) => a + (s.h || 0), 0); total += sub;
-      return `<h3>${esc(k)}</h3><table><tr><th>Tarikh</th><th>IN</th><th>OUT</th><th>Tempoh</th><th>Catatan</th></tr>` +
-        by[k].map(s => `<tr><td>${day((s.in || s.out).ms)}</td><td>${s.in ? fmt(s.in.ms).slice(12) : '-'}</td><td>${s.out ? fmt(s.out.ms).slice(12) : '-'}</td><td>${s.h != null ? hm(s.h) : '-'}</td><td>${esc(s.open ? 'Belum OUT' : s.note || '')}</td></tr>`).join('') +
-        `<tr><th colspan="3">Jumlah ${esc(k)}</th><th colspan="2">${sub.toFixed(2)} jam (${hm(sub)})</th></tr></table>`;
-    }).join('') || '<p>Tiada rekod dalam tempoh ini.</p>';
-    $('report').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><img src="logo-jata-rela.png" height="48" alt=""><img src="logo-dvs.png" height="48" alt=""><div><h2 style="margin:0">Laporan Kehadiran ITU CheckInn</h2>` +
-      `<div>${f} hingga ${t}${n ? ' | ' + esc(n) : ' | Semua anggota'}</div></div></div><hr>` + body +
-      `<p><b>Jumlah keseluruhan: ${total.toFixed(2)} jam (${hm(total)})</b></p><p style="font-size:11px">Dijana oleh ${esc(email)} pada ${fmt(Date.now())}</p>`;
+    const ks = Object.keys(by).sort();
+    const tot = k => by[k].reduce((a, s) => a + (s.h || 0), 0);
+    const grand = ks.reduce((a, k) => a + tot(k), 0);
+    const ref = 'LPR-' + today().replace(/-/g, '') + '-' + new Date().toLocaleTimeString('en-GB', {timeZone: TZ, hour12: false}).replace(/:/g, '').slice(0, 4);
+    const flagTxt = s => [s.open ? 'Belum OUT' : '', s.note || '', [...new Set([].concat(s.in ? flagsOf(s.in) : [], s.out ? flagsOf(s.out) : []))].join(', ')].filter(Boolean).join('; ');
+    const summary = `<h3>Ringkasan</h3><table><tr><th>Nama</th><th>Hari bertugas</th><th>Sesi lengkap</th><th>Jumlah jam</th></tr>` +
+      ks.map(k => `<tr><td>${esc(k)}</td><td>${new Set(by[k].filter(s => s.in).map(s => day(s.in.ms))).size}</td><td>${by[k].filter(s => s.h != null).length}</td><td>${tot(k).toFixed(2)} (${hm(tot(k))})</td></tr>`).join('') +
+      `<tr><th colspan="3">Jumlah keseluruhan</th><th>${grand.toFixed(2)} (${hm(grand)})</th></tr></table>`;
+    const detail = ks.map(k => `<h3>${esc(k)}</h3><table><tr><th>Tarikh</th><th>IN</th><th>OUT</th><th>Tempoh</th><th>Catatan</th></tr>` +
+      by[k].map(s => `<tr><td>${day((s.in || s.out).ms)}</td><td>${s.in ? fmt(s.in.ms).slice(12) : '-'}</td><td>${s.out ? fmt(s.out.ms).slice(12) : '-'}</td><td>${s.h != null ? hm(s.h) : '-'}</td><td>${esc(flagTxt(s))}</td></tr>`).join('') +
+      `<tr><th colspan="3">Jumlah ${esc(k)}</th><th colspan="2">${tot(k).toFixed(2)} jam (${hm(tot(k))})</th></tr></table>`).join('') || '<p>Tiada rekod dalam tempoh ini.</p>';
+    $('report').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><img src="logo-jata-rela.png" height="48" alt=""><img src="logo-dvs.png" height="48" alt="">` +
+      `<div><h2 style="margin:0">Laporan Kehadiran Anggota RELA - ITU</h2><div>${f} hingga ${t} | ${n ? esc(n) : 'Semua anggota'}</div><div style="font-size:11px">Rujukan: ${ref}</div></div></div><hr>` +
+      summary + detail +
+      `<div class="sig"><div>Disediakan oleh:<br>${esc(email)}<br>${fmt(Date.now())}</div><div>Disahkan oleh:<br><br>Nama / Jawatan / Tarikh</div></div>`;
+    try { await api('log', {aksi: 'Laporan PDF', butiran: `${ref} ${f} hingga ${t} ${n || 'semua'}`}); } catch (e) { if (e.message === 'auth') return; }
     say('');
     setTimeout(() => window.print(), 200);
   } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
@@ -336,6 +359,7 @@ $('lp-csv').onclick = async () => {
       const a = s.in ? fmt(s.in.ms).split(', ') : ['', ''], b = s.out ? fmt(s.out.ms).split(', ') : ['', ''];
       lines.push([s.nama, a[0], a[1], b[0], b[1], s.h != null ? s.h.toFixed(2) : '', s.h != null ? hm(s.h) : '', s.open ? 'Belum OUT' : (s.note || '')].map(q).join(','));
     });
+    try { await api('log', {aksi: 'Laporan CSV', butiran: `${f} hingga ${t} ${$('lp-nama').value || 'semua'}`}); } catch (e) { if (e.message === 'auth') return; }
     const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
     const a = document.createElement('a'); a.href = url; a.download = `laporan-checkinn-${f}-${t}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
