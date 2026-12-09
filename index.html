@@ -14,95 +14,69 @@
 <title>ITU CheckInn</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:env(safe-area-inset-top) 16px 24px}
-h1{font-size:20px;margin:16px 0 4px}
-.s{font-size:13px;opacity:.8;margin-bottom:12px}
-input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:16px;margin-bottom:12px}
-button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:12px;font-size:17px;font-weight:600;text-align:center;margin-bottom:10px;background:#22c55e;color:#04210f}
-button.g{background:#334155;color:#e2e8f0}
-button:disabled{opacity:.4}
-#cam{display:none}
-canvas{width:100%;border-radius:10px;margin:8px 0;background:#000}
-#st{font-size:13px;min-height:18px;margin-bottom:8px}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:calc(env(safe-area-inset-top) + 12px) 16px 24px;max-width:480px;margin:auto}
+h1{font-size:22px;display:flex;align-items:center;gap:10px;margin:8px 0 16px}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:17px;margin-bottom:14px}
+button{display:block;width:100%;padding:22px;border:0;border-radius:14px;font-size:20px;font-weight:700;margin-bottom:12px;color:#fff}
+#in{background:#16a34a}#out{background:#dc2626}
+button:disabled{opacity:.5}
+#gps{font-size:13px;opacity:.8;margin-bottom:12px}
+#msg{margin-top:12px;padding:14px;border-radius:10px;background:#1e293b;font-size:15px;min-height:50px}
+.ok{border-left:5px solid #22c55e}.err{border-left:5px solid #ef4444}
 </style>
 </head>
 <body>
-<h1 style="display:flex;align-items:center;gap:10px"><img src="logo.svg" width="36" height="36" alt="" style="border-radius:8px"> ITU CheckInn</h1>
-<div class="s">Gambar + stamp tarikh, masa, GPS &amp; alamat. Tiada iklan.</div>
-<input type="text" id="note" placeholder="Teks tambahan (cth: ITU Masjid Tanah)">
-<div id="st">Menunggu GPS...</div>
-<label class="b" for="cam">📷 Ambil Gambar</label>
-<input type="file" id="cam" accept="image/*" capture="environment">
-<canvas id="cv" width="10" height="10" style="display:none"></canvas>
-<button id="save" class="g" disabled>💾 Simpan / Kongsi</button>
+<h1><img src="logo.svg" width="38" height="38" alt="" style="border-radius:9px"> ITU CheckInn</h1>
+<input id="nama" type="text" placeholder="Nama anda" autocomplete="name">
+<div id="gps">Menunggu GPS...</div>
+<button id="in">✅ CHECK IN</button>
+<button id="out">🚪 CHECK OUT</button>
+<div id="msg">Isi nama, kemudian tekan butang.</div>
 <script>
-const $=id=>document.getElementById(id), st=$('st'), cv=$('cv'), ctx=cv.getContext('2d');
-let pos=null, addr='', note=$('note');
-note.value=localStorage.getItem('note')||'';
-note.oninput=()=>localStorage.setItem('note',note.value);
+// Tampal URL Web App GAS di sini (berakhir dengan /exec)
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
 
-function startGPS(){
-  if(!navigator.geolocation){st.textContent='GPS tidak disokong';return}
-  navigator.geolocation.watchPosition(p=>{
-    pos=p; st.textContent='GPS sedia (±'+Math.round(p.coords.accuracy)+' m)';
-  },e=>{st.textContent='GPS gagal: '+e.message+'. Semak Settings > Privacy > Location Services > Safari.'},
-  {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-}
-startGPS();
+const $=id=>document.getElementById(id);
+let pos=null;
+$('nama').value=localStorage.getItem('nama')||'';
+$('nama').oninput=()=>localStorage.setItem('nama',$('nama').value.trim());
 
-async function getAddr(lat,lon){
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(
+    p=>{pos=p;$('gps').textContent='GPS sedia (±'+Math.round(p.coords.accuracy)+' m)'},
+    e=>{$('gps').textContent='GPS gagal. Semak Settings > Privacy > Location Services.'},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+} else $('gps').textContent='GPS tidak disokong';
+
+function show(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
+async function getAddr(la,lo){
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lon}`,{headers:{'Accept-Language':'ms'}});
-    const j=await r.json(); return j.display_name||'';
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${la}&lon=${lo}`);
+    return (await r.json()).display_name||'';
   }catch(e){return ''}
 }
-function wrap(t,max){
-  const out=[]; let line='';
-  for(const w of t.split(' ')){
-    if(ctx.measureText(line+' '+w).width>max&&line){out.push(line);line=w}else line=(line?line+' ':'')+w;
-  } if(line)out.push(line); return out;
+async function send(jenis){
+  const nama=$('nama').value.trim();
+  if(!nama){show('Sila isi nama dahulu.','err');return}
+  if(!ENDPOINT){show('Belum disambung ke sheet (ENDPOINT kosong).','err');return}
+  if(!pos){show('GPS belum sedia. Tunggu sebentar.','err');return}
+  const btns=document.querySelectorAll('button');btns.forEach(b=>b.disabled=true);
+  show('Menghantar...');
+  const {latitude:lat,longitude:lon,accuracy:acc}=pos.coords;
+  const masa=new Date().toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour12:false});
+  try{
+    const alamat=await getAddr(lat,lon);
+    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({masa,nama,jenis,lat,lon,acc:Math.round(acc),alamat,peranti:navigator.userAgent})});
+    const j=await r.json();
+    if(j.ok) show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}`,'ok');
+    else show('Gagal: '+(j.error||'tidak diketahui'),'err');
+  }catch(e){show('Gagal hantar. Semak internet dan cuba lagi. Rekod belum disimpan.','err')}
+  btns.forEach(b=>b.disabled=false);
 }
-function fmt(d){
-  const o={timeZone:'Asia/Kuala_Lumpur',hour12:false};
-  const dt=d.toLocaleDateString('en-GB',{...o,day:'2-digit',month:'2-digit',year:'numeric'});
-  const tm=d.toLocaleTimeString('en-GB',{...o,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  return dt+'  '+tm;
-}
-$('cam').onchange=async e=>{
-  const f=e.target.files[0]; if(!f)return;
-  const now=new Date();
-  st.textContent='Memproses...';
-  const img=new Image(); img.src=URL.createObjectURL(f);
-  await img.decode();
-  const M=2048, sc=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));
-  const w=Math.round(img.naturalWidth*sc), h=Math.round(img.naturalHeight*sc);
-  cv.width=w; cv.height=h; ctx.drawImage(img,0,0,w,h);
-  let lines=[fmt(now)];
-  if(pos){
-    const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
-    lines.push(`Lat ${la.toFixed(6)}  Lon ${lo.toFixed(6)}  (±${Math.round(ac)} m)`);
-    addr=await getAddr(la,lo);
-  } else lines.push('Lokasi GPS tidak tersedia');
-  const fs=Math.max(18,Math.round(w/38)); ctx.font=`600 ${fs}px -apple-system,Helvetica,Arial`;
-  const pad=fs*0.7, maxw=w-pad*2;
-  if(note.value.trim()) lines.unshift(note.value.trim());
-  let all=[]; lines.forEach(l=>all.push(...wrap(l,maxw)));
-  if(addr) all.push(...wrap(addr,maxw));
-  const lh=fs*1.3, bh=all.length*lh+pad*2;
-  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,h-bh,w,bh);
-  ctx.fillStyle='#fff'; ctx.textBaseline='top';
-  all.forEach((l,i)=>ctx.fillText(l,pad,h-bh+pad+i*lh));
-  cv.style.display='block'; $('save').disabled=false;
-  st.textContent='Siap. Tekan Simpan / Kongsi.';
-  URL.revokeObjectURL(img.src); e.target.value='';
-};
-$('save').onclick=()=>cv.toBlob(async b=>{
-  const name='GPSCam_'+Date.now()+'.jpg', file=new File([b],name,{type:'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
-  }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
-},'image/jpeg',0.92);
+$('msg').style.whiteSpace='pre-line';
+$('in').onclick=()=>send('IN');
+$('out').onclick=()=>send('OUT');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
