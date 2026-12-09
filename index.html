@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GPS Cam">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>GPS Cam</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:env(safe-area-inset-top) 16px 24px}
+h1{font-size:20px;margin:16px 0 4px}
+.s{font-size:13px;opacity:.8;margin-bottom:12px}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:16px;margin-bottom:12px}
+button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:12px;font-size:17px;font-weight:600;text-align:center;margin-bottom:10px;background:#22c55e;color:#04210f}
+button.g{background:#334155;color:#e2e8f0}
+button:disabled{opacity:.4}
+#cam{display:none}
+canvas{width:100%;border-radius:10px;margin:8px 0;background:#000}
+#st{font-size:13px;min-height:18px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h1>📍 GPS Cam</h1>
+<div class="s">Gambar + stamp tarikh, masa, GPS &amp; alamat. Tiada iklan.</div>
+<input type="text" id="note" placeholder="Teks tambahan (cth: ITU Masjid Tanah)">
+<div id="st">Menunggu GPS...</div>
+<label class="b" for="cam">📷 Ambil Gambar</label>
+<input type="file" id="cam" accept="image/*" capture="environment">
+<canvas id="cv" width="10" height="10" style="display:none"></canvas>
+<button id="save" class="g" disabled>💾 Simpan / Kongsi</button>
+<script>
+const $=id=>document.getElementById(id), st=$('st'), cv=$('cv'), ctx=cv.getContext('2d');
+let pos=null, addr='', note=$('note');
+note.value=localStorage.getItem('note')||'';
+note.oninput=()=>localStorage.setItem('note',note.value);
+
+function startGPS(){
+  if(!navigator.geolocation){st.textContent='GPS tidak disokong';return}
+  navigator.geolocation.watchPosition(p=>{
+    pos=p; st.textContent='GPS sedia (±'+Math.round(p.coords.accuracy)+' m)';
+  },e=>{st.textContent='GPS gagal: '+e.message+'. Semak Settings > Privacy > Location Services > Safari.'},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+startGPS();
+
+async function getAddr(lat,lon){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${lat}&lon=${lon}`,{headers:{'Accept-Language':'ms'}});
+    const j=await r.json(); return j.display_name||'';
+  }catch(e){return ''}
+}
+function wrap(t,max){
+  const out=[]; let line='';
+  for(const w of t.split(' ')){
+    if(ctx.measureText(line+' '+w).width>max&&line){out.push(line);line=w}else line=(line?line+' ':'')+w;
+  } if(line)out.push(line); return out;
+}
+function fmt(d){
+  const o={timeZone:'Asia/Kuala_Lumpur',hour12:false};
+  const dt=d.toLocaleDateString('en-GB',{...o,day:'2-digit',month:'2-digit',year:'numeric'});
+  const tm=d.toLocaleTimeString('en-GB',{...o,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  return dt+'  '+tm;
+}
+$('cam').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const now=new Date();
+  st.textContent='Memproses...';
+  const img=new Image(); img.src=URL.createObjectURL(f);
+  await img.decode();
+  const M=2048, sc=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=Math.round(img.naturalWidth*sc), h=Math.round(img.naturalHeight*sc);
+  cv.width=w; cv.height=h; ctx.drawImage(img,0,0,w,h);
+  let lines=[fmt(now)];
+  if(pos){
+    const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
+    lines.push(`Lat ${la.toFixed(6)}  Lon ${lo.toFixed(6)}  (±${Math.round(ac)} m)`);
+    addr=await getAddr(la,lo);
+  } else lines.push('Lokasi GPS tidak tersedia');
+  const fs=Math.max(18,Math.round(w/38)); ctx.font=`600 ${fs}px -apple-system,Helvetica,Arial`;
+  const pad=fs*0.7, maxw=w-pad*2;
+  if(note.value.trim()) lines.unshift(note.value.trim());
+  let all=[]; lines.forEach(l=>all.push(...wrap(l,maxw)));
+  if(addr) all.push(...wrap(addr,maxw));
+  const lh=fs*1.3, bh=all.length*lh+pad*2;
+  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,h-bh,w,bh);
+  ctx.fillStyle='#fff'; ctx.textBaseline='top';
+  all.forEach((l,i)=>ctx.fillText(l,pad,h-bh+pad+i*lh));
+  cv.style.display='block'; $('save').disabled=false;
+  st.textContent='Siap. Tekan Simpan / Kongsi.';
+  URL.revokeObjectURL(img.src); e.target.value='';
+};
+$('save').onclick=()=>cv.toBlob(async b=>{
+  const name='GPSCam_'+Date.now()+'.jpg', file=new File([b],name,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
+},'image/jpeg',0.92);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
