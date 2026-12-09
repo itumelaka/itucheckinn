@@ -55,5 +55,6 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 Versi semasa: 12.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
+- Galeri: lulus ujian mock; gambar sebenar dari Drive dan prestasi bila rekod banyak belum disahkan.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.
 - Baris dan gambar ujian lama dalam Sheet1 dan Drive perlu dipadam secara manual.
