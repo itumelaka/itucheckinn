@@ -16,7 +16,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 
 **Halaman admin (`admin.html`)**
 - Log masuk Google (Google Identity Services), hanya emel dalam senarai admin.
-- Tab: Hari Ini, Rekod (dengan gambar), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
+- Tab: Hari Ini, Rekod (dengan gambar), Galeri (thumbnail setiap rekod, tekan untuk besarkan), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
 - Laporan PDF (cetak) dan CSV mengikut tarikh, boleh dijana bila-bila masa.
 - Penanda perhatian: nama manual, GPS lemah, tiada pasangan IN/OUT.
 - Setiap sesi dan laporan direkod dalam tab `LogAdmin` di Sheet.
@@ -45,7 +45,7 @@ Backend ialah Google Apps Script (`Code.gs`) dan **tidak disimpan dalam repo ini
 
 1. Ubah fail, naikkan nombor `versi` pada `index.html` dan cache `checkinn-vNN` dalam `sw.js`.
 2. Push ke `main`. GitHub Pages siap dalam 1 hingga 2 minit.
-3. Pengguna buka semula app atau refresh dua kali untuk dapat versi baru.
+3. App guard menyemak versi baharu setiap kali dibuka dan memuat semula sendiri (sekali) apabila ada versi baharu.
 
 ## Tambah admin baharu
 
@@ -53,7 +53,7 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 11b.
+Versi semasa: 12.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.
 - Baris dan gambar ujian lama dalam Sheet1 dan Drive perlu dipadam secara manual.

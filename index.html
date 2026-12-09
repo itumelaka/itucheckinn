@@ -43,7 +43,7 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Pilih atau taip nama, snap gambar, kemudian tekan CHECK IN atau CHECK OUT.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 11b</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 12</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
@@ -144,7 +144,12 @@ $('save').onclick=()=>cv.toBlob(async b=>{
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();
 },'image/jpeg',0.92);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+  // versi baharu diambil automatik; muat semula sekali jika tiada gambar belum dihantar
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!fotoUrl&&!window._rl){window._rl=1;location.reload()}});
+}
 </script>
 </body>
 </html>
