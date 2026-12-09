@@ -51,6 +51,9 @@ a{color:#93c5fd}
 .gc .cp{padding:8px 9px;font-size:12px;line-height:1.35}
 .gc .cp b{display:block;font-size:13px;word-break:break-word}
 #modal{flex-direction:column;gap:10px}
+#modal-map{width:min(90vw,520px);height:180px;border:0;border-radius:10px;background:#1e293b;display:none}
+#modal.mp #modal-img{max-height:56vh}
+.pin{color:#93c5fd;text-decoration:none;font-size:12px}
 #modal-cap{color:#e2e8f0;font-size:14px;text-align:center;max-width:90vw;white-space:pre-line}
 @media print{.gal{display:none}}
 @media print{
@@ -163,7 +166,7 @@ a{color:#93c5fd}
 
   <div id="report"></div>
 </main>
-<div id="modal"><img id="modal-img" alt=""><div id="modal-cap"></div></div>
+<div id="modal"><img id="modal-img" alt=""><div id="modal-cap"></div><iframe id="modal-map" title="Peta lokasi" loading="lazy"></iframe><a id="modal-gm" class="btn" target="_blank" rel="noopener" style="display:none;text-decoration:none">📍 Buka di Google Maps</a></div>
 
 <script src="fx.js"></script>
 <script>
@@ -296,6 +299,20 @@ async function loadHari() {
 }
 $('r-hari').onclick = loadHari;
 
+// ---- Pin peta ----
+const hasLoc = r => r.lat !== '' && r.lon !== '' && isFinite(r.lat) && isFinite(r.lon);
+const gmUrl = r => 'https://www.google.com/maps?q=' + encodeURIComponent(r.lat + ',' + r.lon);
+function openModal(data, r) {
+  $('modal-img').src = data;
+  $('modal-cap').textContent = r.nama + '\n' + r.jenis + ' · ' + fmt(r.ms) + (r.alamat ? '\n' + String(r.alamat).slice(0, 120) : '');
+  const loc = hasLoc(r), la = +r.lat, lo = +r.lon;
+  $('modal').classList.toggle('mp', loc);
+  $('modal-map').style.display = loc ? 'block' : 'none';
+  $('modal-map').src = loc ? `https://www.openstreetmap.org/export/embed.html?bbox=${lo - 0.004},${la - 0.003},${lo + 0.004},${la + 0.003}&layer=mapnik&marker=${la},${lo}` : 'about:blank';
+  $('modal-gm').style.display = loc ? 'inline-block' : 'none'; if (loc) $('modal-gm').href = gmUrl(r);
+  $('modal').style.display = 'flex';
+}
+
 // ---- Rekod ----
 let lastRows = [];
 $('rk-go').onclick = async () => {
@@ -306,7 +323,7 @@ $('rk-go').onclick = async () => {
     lastRows = j.rows.filter(r => !n || r.nama === n).reverse();
     $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Catatan</th><th>Gambar</th></tr>' +
       (lastRows.map((r, i) => `<tr><td>${fmt(r.ms)}</td><td>${esc(r.nama)}</td><td><span class="badge ${r.jenis === 'IN' ? 'in' : 'out'}">${esc(r.jenis)}</span></td>` +
-        `<td>${r.lat !== '' ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lon)}">${esc(String(r.alamat || 'Peta').slice(0, 60))}</a>` : '-'}</td>` +
+        `<td>${r.lat !== '' ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lon)}">📍 ${esc(String(r.alamat || 'Peta').slice(0, 60))}</a>` : '-'}</td>` +
         `<td>${flagsOf(r).map(f => `<span class="flag">${esc(f)}</span>`).join('') || '-'}</td>` +
         `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td></tr>`).join('') || '<tr><td colspan="6">Tiada rekod.</td></tr>');
     say(lastRows.length + ' rekod');
@@ -317,11 +334,11 @@ $('tb-rekod').onclick = async e => {
   e.target.textContent = '...';
   try {
     const j = await api('foto', {url: lastRows[i].foto});
-    $('modal-img').src = j.data; $('modal').style.display = 'flex';
+    openModal(j.data, lastRows[i]);
   } catch (er) { if (er.message !== 'auth') say(er.message, 1); }
   e.target.textContent = 'Lihat';
 };
-$('modal').onclick = () => { $('modal').style.display = 'none'; $('modal-img').src = ''; $('modal-cap').textContent = ''; };
+$('modal').onclick = e => { if (e.target.closest('a')) return; $('modal').style.display = 'none'; $('modal-img').src = ''; $('modal-cap').textContent = ''; $('modal-map').src = 'about:blank'; };
 
 // ---- Galeri (thumbnail, tekan untuk besarkan) ----
 let galLoaded = false, galRows = [], galGen = 0;
@@ -373,7 +390,7 @@ $('gl-go').onclick = async () => {
     if (gen !== galGen) return;
     $('gl-info').textContent = galRows.length + ' gambar. Tekan gambar untuk membesarkan.';
     $('gl').innerHTML = galRows.map((r, i) => `<button class="gc" data-i="${i}"><div class="ph ld" data-i="${i}"></div>` +
-      `<div class="cp"><b>${esc(r.nama)}</b>${esc(r.jenis)} · ${fmt(r.ms)}${flagsOf(r).map(f => `<br><span class="flag">${esc(f)}</span>`).join('')}</div></button>`).join('') ||
+      `<div class="cp"><b>${esc(r.nama)}</b>${esc(r.jenis)} · ${fmt(r.ms)}${hasLoc(r) ? `<br><span class="pin" data-map="${i}">📍 Lihat peta</span>` : ''}${flagsOf(r).map(f => `<br><span class="flag">${esc(f)}</span>`).join('')}</div></button>`).join('') ||
       '<div style="opacity:.7">Tiada gambar dalam tempoh ini.</div>';
     document.querySelectorAll('#gl .ph').forEach(el => gObs ? gObs.observe(el) : (gq.push({i: +el.dataset.i, el}), gPump(gen)));
   } catch (e) { galLoaded = false; if (e.message !== 'auth') { $('gl-info').textContent = ''; say(e.message, 1); } }
@@ -381,12 +398,11 @@ $('gl-go').onclick = async () => {
 $('gl').onclick = async e => {
   const c = e.target.closest('.gc'); if (!c) return;
   const r = galRows[+c.dataset.i]; if (!r) return;
+  if (e.target.closest('[data-map]')) { window.open(gmUrl(r), '_blank', 'noopener'); return; }
   try {
     let d = fullCache[r.foto];
     if (!d) { d = (await api('foto', {url: r.foto})).data; fullCache[r.foto] = d; }
-    $('modal-img').src = d;
-    $('modal-cap').textContent = r.nama + '\n' + r.jenis + ' · ' + fmt(r.ms) + (r.alamat ? '\n' + String(r.alamat).slice(0, 120) : '');
-    $('modal').style.display = 'flex';
+    openModal(d, r);
   } catch (er) { if (er.message !== 'auth') say(er.message, 1); }
 };
 

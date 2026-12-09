@@ -16,7 +16,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 
 **Halaman admin (`admin.html`)**
 - Log masuk Google (Google Identity Services), hanya emel dalam senarai admin.
-- Tab: Hari Ini, Rekod (dengan gambar), Galeri (thumbnail setiap rekod, tekan untuk besarkan), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
+- Tab: Hari Ini, Rekod (dengan gambar), Galeri (thumbnail setiap rekod, tekan untuk besarkan, pin peta 📍), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
 - Laporan PDF (cetak) dan CSV mengikut tarikh, boleh dijana bila-bila masa.
 - Penanda perhatian: nama manual, GPS lemah, tiada pasangan IN/OUT.
 - Setiap sesi dan laporan direkod dalam tab `LogAdmin` di Sheet.
@@ -53,7 +53,7 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 12.
+Versi semasa: 13.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
 - Galeri: lulus ujian mock; gambar sebenar dari Drive dan prestasi bila rekod banyak belum disahkan.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.
