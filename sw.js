@@ -1,4 +1,4 @@
-const C='checkinn-v9';
+const C='checkinn-v10';
 const F=['./','index.html','manifest.json','icon-180.png','logo.svg','logo-jata-rela.png','logo-dvs.png','favicon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(
