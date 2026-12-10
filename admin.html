@@ -40,22 +40,12 @@ a{color:#93c5fd}
 #modal{display:none;position:fixed;inset:0;background:#000c;align-items:center;justify-content:center;padding:16px;z-index:9}
 #modal img{max-width:100%;max-height:90vh;border-radius:10px}
 #report{display:none}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.gc{background:#0b1222;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;padding:0;text-align:left;color:inherit;display:block;width:100%;transition:transform .12s,border-color .12s}
-.gc:hover{transform:translateY(-3px);border-color:#3b82f6}
-.gc .ph{aspect-ratio:4/3;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:12px;opacity:.9;position:relative;overflow:hidden}
-.gc .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.gc .ph .bdg{position:absolute;top:6px;left:6px}
-.gc .ph.ld::after{content:'';width:22px;height:22px;border:3px solid #334155;border-top-color:#3b82f6;border-radius:50%;animation:gsp .8s linear infinite}
-@keyframes gsp{to{transform:rotate(360deg)}}
-.gc .cp{padding:8px 9px;font-size:12px;line-height:1.35}
-.gc .cp b{display:block;font-size:13px;word-break:break-word}
 #modal{flex-direction:column;gap:10px}
 #modal-map{width:min(90vw,520px);height:180px;border:0;border-radius:10px;background:#1e293b;display:none}
 #modal.mp #modal-img{max-height:56vh}
 .pin{color:#93c5fd;text-decoration:none;font-size:12px}
 #modal-cap{color:#e2e8f0;font-size:14px;text-align:center;max-width:90vw;white-space:pre-line}
-@media print{.gal{display:none}}
+
 @media print{
   body{background:#fff;color:#000}
   header,main>*:not(#report),#modal{display:none!important}
@@ -87,7 +77,6 @@ a{color:#93c5fd}
     <nav id="tabs">
       <button data-t="hari" class="on">Hari Ini</button>
       <button data-t="rekod">Rekod</button>
-      <button data-t="gal">Galeri</button>
       <button data-t="ring">Ringkasan</button>
       <button data-t="nama">Nama RELA</button>
       <button data-t="lapor">Laporan</button>
@@ -103,19 +92,6 @@ a{color:#93c5fd}
       <div class="card" id="att"></div>
       <div class="card"><div class="tw"><table id="tb-hari"></table></div></div>
       <button class="btn" id="r-hari">Muat semula</button>
-    </section>
-
-    <section id="t-gal" style="display:none">
-      <div class="card">
-        <div class="row">
-          <div><label>Dari</label><input type="date" id="gl-from"></div>
-          <div><label>Hingga</label><input type="date" id="gl-to"></div>
-          <div><label>Nama</label><select id="gl-nama"></select></div>
-          <button class="btn pri" id="gl-go">Papar</button>
-        </div>
-        <div id="gl-info" style="font-size:12px;opacity:.7;margin-bottom:10px"></div>
-        <div class="gal" id="gl"></div>
-      </div>
     </section>
 
     <section id="t-rekod" style="display:none">
@@ -205,7 +181,7 @@ async function api(cmd, extra, silent) {
 function onCred(resp) { token = resp.credential; sessionStorage.setItem('tk', token); start(); }
 function logout(m) {
   token = ''; sessionStorage.removeItem('tk');
-  try { galRows = []; galLoaded = false; galGen++; Object.keys(thumbCache).forEach(k => delete thumbCache[k]); Object.keys(fullCache).forEach(k => delete fullCache[k]); $('gl').innerHTML = ''; $('modal-img').src = ''; } catch (x) {}
+  try { $('modal-img').src = ''; } catch (x) {}
   $('app').style.display = 'none'; $('login').style.display = ''; $('logout').style.display = 'none'; $('who').textContent = '';
   $('msg0').textContent = m || '';
 }
@@ -238,13 +214,11 @@ function show(t) {
   say('');
   if (t === 'hari') loadHari();
   if (t === 'nama') $('nm-text').value = names.join('\n');
-  if (t === 'gal' && !galLoaded) $('gl-go').click();
 }
 $('tabs').onclick = e => { if (e.target.dataset.t) show(e.target.dataset.t); };
 function fillNames() {
   const o = '<option value="">Semua</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
-  $('rk-nama').innerHTML = o; $('lp-nama').innerHTML = o; $('gl-nama').innerHTML = o;
-  $('gl-from').value = $('gl-to').value = today();
+  $('rk-nama').innerHTML = o; $('lp-nama').innerHTML = o;
   $('rk-to').value = $('lp-to').value = today();
   $('rk-from').value = $('lp-from').value = addDays(today(), -7);
   $('rg-bulan').value = today().slice(0, 7);
@@ -348,72 +322,6 @@ $('tb-rekod').onclick = async e => {
   e.target.textContent = 'Lihat';
 };
 $('modal').onclick = e => { if (e.target.closest('a')) return; $('modal').style.display = 'none'; $('modal-img').src = ''; $('modal-cap').textContent = ''; $('modal-map').src = 'about:blank'; };
-
-// ---- Galeri (thumbnail, tekan untuk besarkan) ----
-let galLoaded = false, galRows = [], galGen = 0;
-const thumbCache = {}, fullCache = {};
-function makeThumb(dataUrl) {
-  return new Promise(res => {
-    const im = new Image();
-    im.onload = () => {
-      const k = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.7));
-    };
-    im.onerror = () => res(null); im.src = dataUrl;
-  });
-}
-let gq = [], gRun = 0;
-function gPump(gen) {
-  while (gRun < 3 && gq.length) {
-    const job = gq.shift(); gRun++;
-    (async () => {
-      try {
-        if (gen !== galGen) return;
-        const url = galRows[job.i].foto;
-        if (!thumbCache[url]) {
-          const j = await api('foto', {url}, true);
-          fullCache[url] = j.data; thumbCache[url] = await makeThumb(j.data);
-        }
-        if (gen === galGen) {
-          const ph = job.el; ph.classList.remove('ld');
-          if (thumbCache[url]) ph.innerHTML = `<img alt="" src="${thumbCache[url]}"><span class="bdg badge ${galRows[job.i].jenis === 'IN' ? 'in' : 'out'}">${esc(galRows[job.i].jenis)}</span>`;
-          else ph.textContent = 'Gambar tidak dapat dibaca';
-        }
-      } catch (e) { if (gen === galGen) { job.el.classList.remove('ld'); job.el.textContent = e.message === 'auth' ? '' : 'Gagal dimuat'; } }
-      gRun--; gPump(galGen);
-    })();
-  }
-}
-const gObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
-  if (!en.isIntersecting) return; gObs.unobserve(en.target);
-  gq.push({i: +en.target.dataset.i, el: en.target}); gPump(galGen);
-}), {rootMargin: '200px'}) : null;
-$('gl-go').onclick = async () => {
-  galLoaded = true; galGen++; gq = []; gRun = 0; const gen = galGen;
-  $('gl').innerHTML = ''; $('gl-info').textContent = 'Memuatkan...';
-  try {
-    const j = await api('data', {from: $('gl-from').value, to: $('gl-to').value});
-    const n = $('gl-nama').value;
-    galRows = j.rows.filter(r => r.foto && (!n || r.nama === n)).reverse();
-    if (gen !== galGen) return;
-    $('gl-info').textContent = galRows.length + ' gambar. Tekan gambar untuk membesarkan.';
-    $('gl').innerHTML = galRows.map((r, i) => `<button class="gc" data-i="${i}"><div class="ph ld" data-i="${i}"></div>` +
-      `<div class="cp"><b>${esc(r.nama)}</b>${esc(r.jenis)} · ${fmt(r.ms)}${hasLoc(r) ? `<br><span class="pin" data-map="${i}">📍 Lihat peta</span>` : ''}${flagsOf(r).map(f => `<br><span class="flag">${esc(f)}</span>`).join('')}</div></button>`).join('') ||
-      '<div style="opacity:.7">Tiada gambar dalam tempoh ini.</div>';
-    document.querySelectorAll('#gl .ph').forEach(el => gObs ? gObs.observe(el) : (gq.push({i: +el.dataset.i, el}), gPump(gen)));
-  } catch (e) { galLoaded = false; if (e.message !== 'auth') { $('gl-info').textContent = ''; say(e.message, 1); } }
-};
-$('gl').onclick = async e => {
-  const c = e.target.closest('.gc'); if (!c) return;
-  const r = galRows[+c.dataset.i]; if (!r) return;
-  if (e.target.closest('[data-map]')) { window.open(gmUrl(r), '_blank', 'noopener'); return; }
-  try {
-    let d = fullCache[r.foto];
-    if (!d) { d = (await api('foto', {url: r.foto})).data; fullCache[r.foto] = d; }
-    openModal(d, r);
-  } catch (er) { if (er.message !== 'auth') say(er.message, 1); }
-};
 
 // ---- Ringkasan ----
 function summarize(rows) {

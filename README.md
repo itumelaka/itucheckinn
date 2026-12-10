@@ -18,7 +18,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 
 **Halaman admin (`admin.html`)**
 - Log masuk Google (Google Identity Services), hanya emel dalam senarai admin.
-- Tab: Hari Ini, Rekod (dengan gambar), Galeri (thumbnail setiap rekod, tekan untuk besarkan, pin peta 📍), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
+- Tab: Hari Ini, Rekod (butang Lihat untuk gambar dan peta), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
 - Laporan PDF (cetak) dan CSV mengikut tarikh, boleh dijana bila-bila masa.
 - Penanda perhatian: nama manual, GPS lemah, tiada pasangan IN/OUT.
 - Lajur "Betulkan" pada tab Rekod: tukar jenis rekod IN/OUT yang tersalah tekan (disahkan dahulu, direkod dalam `LogAdmin`).
@@ -58,10 +58,10 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 15.
+Versi semasa: 16.
 - Disahkan (live): endpoint status backend Version 12 memulangkan status betul.
 - Belum disahkan di peranti sebenar: sekatan IN berganda / OUT sebelum 8 jam, banner status, butang Betulkan admin.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
-- Galeri: lulus ujian mock; gambar sebenar dari Drive dan prestasi bila rekod banyak belum disahkan.
+- Tab Galeri dibuang (versi 16); gambar dilihat melalui butang Lihat pada tab Rekod.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.
 - Baris dan gambar ujian lama dalam Sheet1 dan Drive perlu dipadam secara manual.
