@@ -53,14 +53,14 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Ikut langkah 1, 2 dan 3 di atas.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 18</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 19</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck_X2B5Zs6sozcDlxzIJcLjY3Dbx6hlYi-xm6OHyHOPevbJIQ/exec';
 
 const $=id=>document.getElementById(id);
-let pos=null, fotoUrl='';
+let pos=null, fotoData='';
 // ---- Status tugas (IN sekali sahaja, OUT selepas 8 jam; pelayan menguatkuasakan) ----
 const SHIFT=8*3600000, STALE=16*3600000;
 let st=null, srvOff=0;
@@ -97,7 +97,7 @@ async function refreshStatus(){
 setInterval(()=>{paintStatus();updateBtns()},30000);
 setInterval(refreshStatus,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
-function updateBtns(){const c=calc();$('in').disabled=!fotoUrl||c.bi;$('out').disabled=!fotoUrl||c.bo;$('st2').classList.toggle('done',!!fotoUrl)}
+function updateBtns(){const c=calc();$('in').disabled=!fotoData||c.bi;$('out').disabled=!fotoData||c.bo;$('st2').classList.toggle('done',!!fotoData)}
 const sel=$('nama');
 function fillNames(list){
   const keep=localStorage.getItem('nama')||'';
@@ -112,7 +112,7 @@ sel.onchange=()=>{if(sel.value)$('manual').value='';localStorage.setItem('nama',
 let mt=null;
 $('manual').oninput=()=>{if($('manual').value)sel.value='';resetFoto();st=null;paintStatus();updateBtns();clearTimeout(mt);mt=setTimeout(refreshStatus,600)};
 setTimeout(refreshStatus,300);
-function resetFoto(){if(fotoUrl){fotoUrl='';updateBtns();$('cv').style.display='none';show('Nama ditukar. Sila snap gambar semula.')}}
+function resetFoto(){if(fotoData){fotoData='';updateBtns();$('cv').style.display='none';show('Nama ditukar. Sila snap gambar semula.')}}
 
 const ITU_R=200;
 function distItu(la,lo){const r=Math.PI/180,a=2.38415,b=102.08893,x=(lo-b)*r*Math.cos(a*r),y=(la-a)*r;return 6371000*Math.sqrt(x*x+y*y)}
@@ -134,7 +134,7 @@ async function send(jenis){
   const nama=getNama();
   if(!nama){show('Sila pilih atau taip nama dahulu.','err');return}
   if(!ENDPOINT){show('Belum disambung ke sheet (ENDPOINT kosong).','err');return}
-  if(!fotoUrl){show('Gambar wajib. Tekan SNAP GAMBAR dahulu.','err');return}
+  if(!fotoData){show('Gambar wajib. Tekan SNAP GAMBAR dahulu.','err');return}
   if(!pos){show('GPS belum sedia. Tunggu sebentar.','err');return}
   const btns=document.querySelectorAll('button');btns.forEach(b=>b.disabled=true);
   show('Menghantar...');FX.busy('Menghantar rekod','Sila tunggu sebentar...');
@@ -143,9 +143,9 @@ async function send(jenis){
   try{
     const alamat=await getAddr(lat,lon);
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({masa,nama,jenis,lat,lon,acc:Math.round(acc),alamat,peranti:navigator.userAgent,foto:fotoUrl})});
+      body:JSON.stringify({masa,nama,jenis,lat,lon,acc:Math.round(acc),alamat,peranti:navigator.userAgent,fotoData})});
     const j=await r.json();
-    if(j.ok){show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}${fotoUrl?'\n':''}`,'ok');FX.done(jenis==='IN'?'CHECK IN berjaya':'CHECK OUT berjaya',nama+'\n'+masa,true);fotoUrl='';cv.style.display='none';updateBtns()}
+    if(j.ok){show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}`,'ok');FX.done(jenis==='IN'?'CHECK IN berjaya':'CHECK OUT berjaya',nama+'\n'+masa,true);fotoData='';cv.style.display='none';updateBtns()}
     else{show('Gagal: '+(j.error||'tidak diketahui'),'err');FX.done('Gagal',j.error||'tidak diketahui',false)}
   }catch(e){show('Gagal hantar. Semak internet dan cuba lagi. Rekod belum disimpan.','err');FX.done('Gagal hantar','Semak internet dan cuba lagi.\nRekod belum disimpan.',false)}
   btns.forEach(b=>b.disabled=false);updateBtns();refreshStatus();
@@ -180,18 +180,14 @@ cam.onchange=async e=>{
   const lh=fs*1.3, bh=all.length*lh+pad*2;
   ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,h-bh,w,bh);
   ctx.fillStyle='#fff'; ctx.textBaseline='top'; all.forEach((l,i)=>ctx.fillText(l,pad,h-bh+pad+i*lh));
-  cv.style.display='block'; $('save').style.display='none'; fotoUrl=''; updateBtns();
+  cv.style.display='block'; $('save').style.display='none'; fotoData=''; updateBtns();
   URL.revokeObjectURL(img.src); e.target.value='';
-  show('Memuat naik gambar ke Drive...');FX.set('Memuat naik gambar','Menyimpan ke Google Drive...');
   try{
     const up=document.createElement('canvas'),us=Math.min(1,1600/Math.max(w,h));
     up.width=Math.round(w*us);up.height=Math.round(h*us);up.getContext('2d').drawImage(cv,0,0,up.width,up.height);
-    const data=up.toDataURL('image/jpeg',0.8);
-    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'foto',nama:nm,foto:data})});
-    const j=await r.json();
-    if(j.ok){fotoUrl=j.url;updateBtns();const nx=nextMsg();show('Gambar disimpan dalam Drive. '+nx,'ok');FX.done('Gambar disimpan',nx,true)}
-    else{show('Gambar gagal disimpan: '+(j.error||'tidak diketahui'),'err');FX.done('Gambar gagal disimpan',j.error||'tidak diketahui',false);$('save').style.display='block'}
-  }catch(err){show('Gambar gagal dimuat naik. Semak internet. Anda boleh simpan ke fon.','err');FX.done('Gambar gagal dimuat naik','Semak internet. Anda boleh simpan ke fon.',false);$('save').style.display='block'}
+    fotoData=up.toDataURL('image/jpeg',0.8);updateBtns();
+    const nx=nextMsg();show('Gambar sedia. '+nx,'ok');FX.done('Gambar sedia',nx,true);
+  }catch(err){fotoData='';updateBtns();show('Gambar gagal diproses. Cuba snap semula.','err');FX.done('Gambar gagal diproses','Cuba snap semula.',false)}
 };
 $('save').onclick=()=>cv.toBlob(async b=>{
   const name='CheckInn_'+Date.now()+'.jpg', file=new File([b],name,{type:'image/jpeg'});
@@ -202,7 +198,7 @@ if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
   // versi baharu diambil automatik; muat semula sekali jika tiada gambar belum dihantar
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!fotoUrl&&!window._rl){window._rl=1;location.reload()}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!fotoData&&!window._rl){window._rl=1;location.reload()}});
 }
 </script>
 </body>
