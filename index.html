@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Ikut langkah 1, 2 dan 3 di atas.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 17</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 18</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
@@ -70,6 +70,11 @@ function calc(){
   if(st.state!=='IN')return{bi:false,bo:true};
   const age=Date.now()+srvOff-st.since;
   return{bi:age<STALE,bo:age<SHIFT};
+}
+function nextMsg(){
+  if(!st)return'Sekarang tekan butang CHECK IN atau CHECK OUT.';
+  if(st.state!=='IN')return'Sekarang tekan CHECK IN.';
+  return calc().bo?'Anda sudah CHECK IN. CHECK OUT dibenarkan selepas '+hm(st.since+SHIFT)+'.':'Sekarang tekan CHECK OUT.';
 }
 function paintStatus(){
   const b=$('stat'),c=calc();
@@ -184,7 +189,7 @@ cam.onchange=async e=>{
     const data=up.toDataURL('image/jpeg',0.8);
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'foto',nama:nm,foto:data})});
     const j=await r.json();
-    if(j.ok){fotoUrl=j.url;updateBtns();show('Gambar disimpan dalam Drive. Sekarang tekan CHECK IN atau CHECK OUT.','ok');FX.done('Gambar disimpan','Sekarang tekan CHECK IN atau CHECK OUT.',true)}
+    if(j.ok){fotoUrl=j.url;updateBtns();const nx=nextMsg();show('Gambar disimpan dalam Drive. '+nx,'ok');FX.done('Gambar disimpan',nx,true)}
     else{show('Gambar gagal disimpan: '+(j.error||'tidak diketahui'),'err');FX.done('Gambar gagal disimpan',j.error||'tidak diketahui',false);$('save').style.display='block'}
   }catch(err){show('Gambar gagal dimuat naik. Semak internet. Anda boleh simpan ke fon.','err');FX.done('Gambar gagal dimuat naik','Semak internet. Anda boleh simpan ke fon.',false);$('save').style.display='block'}
 };

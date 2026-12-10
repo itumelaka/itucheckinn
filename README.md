@@ -61,7 +61,7 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 17.
+Versi semasa: 18.
 - Disahkan (live): sekatan lokasi 200 m (Version 13) menolak lokasi jauh; endpoint status backend Version 12 memulangkan status betul.
 - Belum disahkan di peranti sebenar: sekatan IN berganda / OUT sebelum 8 jam, banner status, butang Betulkan admin.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
