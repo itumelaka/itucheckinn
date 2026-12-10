@@ -13,6 +13,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 - SNAP GAMBAR: ambil gambar kamera, cap nama, masa dan lokasi, kemudian muat naik ke Drive.
 - CHECK IN / CHECK OUT hanya aktif selepas gambar berjaya disimpan.
 - Butang 3D beranimasi, popup loading dan popup selesai (`fx.css`, `fx.js`).
+- Paparan jarak dari ITU. Snap gambar hanya dibenarkan bila GPS sedia dan dalam 200 m dari ITU.
 - Banner status tugas (sedang bertugas sejak..., OUT dibenarkan pada...). Butang yang salah dimatikan: sudah IN hanya boleh OUT, sudah OUT hanya boleh IN.
 - Butang ADMIN SIGN IN ke halaman admin.
 
@@ -43,6 +44,8 @@ Backend ialah Google Apps Script (`Code.gs`) dan **tidak disimpan dalam repo ini
 - `action=admin`: token Google disahkan di pelayan (tokeninfo, `aud`, emel disahkan, tamat tempoh, senarai admin). Gambar untuk admin dihantar sebagai base64, tiada perkongsian Drive.
 - Tempoh dikira pada baris OUT dengan formula `MAXIFS`.
 - Peraturan pelayan: satu IN sahaja sehingga OUT (kod `DUP_IN`); OUT hanya selepas 8 jam (`TOO_EARLY`); OUT tanpa IN ditolak (`NO_IN`). Jika IN lebih 16 jam tanpa OUT, ia dianggap terlupa OUT dan IN baharu dibenarkan. Admin boleh betulkan rekod dengan `fix_jenis`.
+- Sekat lokasi: rekod ditolak (kod `FAR`) jika GPS lebih 200 m dari pusat ITU (`CENTER`, `RADIUS_M` dalam Code.gs).
+- Telegram (pilihan): token dalam Script Properties `TG_TOKEN` dan `TG_CHAT`, bukan dalam kod. Notifikasi untuk nama manual, GPS lemah, lokasi ditolak, dan ringkasan harian pukul 8 pagi (`dailySummary`, dipasang dengan `setupTriggers` sekali).
 - `GET ?action=status&nama=...` memulangkan status tugas semasa untuk app guard.
 - Kemas kini: Deploy, Manage deployments, ikon pensel, Version "New version", Deploy. URL kekal sama.
 
@@ -58,8 +61,8 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 16.
-- Disahkan (live): endpoint status backend Version 12 memulangkan status betul.
+Versi semasa: 17.
+- Disahkan (live): sekatan lokasi 200 m (Version 13) menolak lokasi jauh; endpoint status backend Version 12 memulangkan status betul.
 - Belum disahkan di peranti sebenar: sekatan IN berganda / OUT sebelum 8 jam, banner status, butang Betulkan admin.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
 - Tab Galeri dibuang (versi 16); gambar dilihat melalui butang Lihat pada tab Rekod.

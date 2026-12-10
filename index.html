@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Ikut langkah 1, 2 dan 3 di atas.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 16</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 17</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
@@ -109,9 +109,11 @@ $('manual').oninput=()=>{if($('manual').value)sel.value='';resetFoto();st=null;p
 setTimeout(refreshStatus,300);
 function resetFoto(){if(fotoUrl){fotoUrl='';updateBtns();$('cv').style.display='none';show('Nama ditukar. Sila snap gambar semula.')}}
 
+const ITU_R=200;
+function distItu(la,lo){const r=Math.PI/180,a=2.38415,b=102.08893,x=(lo-b)*r*Math.cos(a*r),y=(la-a)*r;return 6371000*Math.sqrt(x*x+y*y)}
 if(navigator.geolocation){
   navigator.geolocation.watchPosition(
-    p=>{pos=p;$('gps').textContent='GPS sedia (±'+Math.round(p.coords.accuracy)+' m)'},
+    p=>{pos=p;const d=distItu(p.coords.latitude,p.coords.longitude),g=$('gps');g.textContent='GPS sedia (±'+Math.round(p.coords.accuracy)+' m) · '+Math.round(d)+' m dari ITU'+(d>ITU_R?'. Terlalu jauh, CHECK IN/OUT akan ditolak.':'');g.style.color=d>ITU_R?'#fca5a5':''},
     e=>{$('gps').textContent='GPS gagal. Semak Settings > Privacy > Location Services.'},
     {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 } else $('gps').textContent='GPS tidak disokong';
@@ -150,10 +152,14 @@ $('out').onclick=()=>send('OUT');
 // ---- Snap gambar dengan stamp ----
 const cv=$('cv'), ctx=cv.getContext('2d');
 const cam=document.createElement('input'); cam.type='file'; cam.accept='image/*'; cam.setAttribute('capture','environment');
-$('snap').onclick=()=>{if(!getNama()){show('Sila pilih atau taip nama dahulu.','err');return}if(!ENDPOINT){show('Belum disambung ke Drive (ENDPOINT kosong).','err');return}cam.click()};
+$('snap').onclick=()=>{if(!getNama()){show('Sila pilih atau taip nama dahulu.','err');return}if(!ENDPOINT){show('Belum disambung ke Drive (ENDPOINT kosong).','err');return}
+  if(!pos){show('GPS belum sedia. Tunggu sehingga tertulis GPS sedia, kemudian snap gambar.','err');FX.done('GPS belum sedia','Tunggu sehingga tertulis "GPS sedia", kemudian snap gambar.',false);return}
+  if(distItu(pos.coords.latitude,pos.coords.longitude)>ITU_R){show('Anda terlalu jauh dari ITU. CHECK IN/OUT hanya dibenarkan di ITU.','err');FX.done('Terlalu jauh dari ITU','CHECK IN/OUT hanya dibenarkan dalam '+ITU_R+' m dari ITU.',false);return}
+  cam.click()};
 function wrapText(t,max){const out=[];let line='';for(const w of t.split(' ')){if(ctx.measureText(line+' '+w).width>max&&line){out.push(line);line=w}else line=(line?line+' ':'')+w}if(line)out.push(line);return out}
 cam.onchange=async e=>{
   const f=e.target.files[0]; if(!f)return;
+  if(!pos){e.target.value='';show('GPS belum sedia. Snap gambar semula.','err');return}
   const now=new Date(); show('Memproses gambar...');FX.busy('Memproses gambar','Menambah cap masa dan lokasi...');
   const img=new Image(); img.src=URL.createObjectURL(f); await img.decode();
   const sc=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight));
