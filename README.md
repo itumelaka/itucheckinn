@@ -13,6 +13,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 - SNAP GAMBAR: ambil gambar kamera, cap nama, masa dan lokasi, kemudian muat naik ke Drive.
 - CHECK IN / CHECK OUT hanya aktif selepas gambar berjaya disimpan.
 - Butang 3D beranimasi, popup loading dan popup selesai (`fx.css`, `fx.js`).
+- Banner status tugas (sedang bertugas sejak..., OUT dibenarkan pada...). Butang yang salah dimatikan: sudah IN hanya boleh OUT, sudah OUT hanya boleh IN.
 - Butang ADMIN SIGN IN ke halaman admin.
 
 **Halaman admin (`admin.html`)**
@@ -20,6 +21,7 @@ Laman: https://itumelaka.github.io/itucheckinn/
 - Tab: Hari Ini, Rekod (dengan gambar), Galeri (thumbnail setiap rekod, tekan untuk besarkan, pin peta 📍), Ringkasan, Nama RELA (tambah/buang nama), Laporan.
 - Laporan PDF (cetak) dan CSV mengikut tarikh, boleh dijana bila-bila masa.
 - Penanda perhatian: nama manual, GPS lemah, tiada pasangan IN/OUT.
+- Lajur "Betulkan" pada tab Rekod: tukar jenis rekod IN/OUT yang tersalah tekan (disahkan dahulu, direkod dalam `LogAdmin`).
 - Setiap sesi dan laporan direkod dalam tab `LogAdmin` di Sheet.
 
 ## Struktur
@@ -40,6 +42,8 @@ Backend ialah Google Apps Script (`Code.gs`) dan **tidak disimpan dalam repo ini
 - `action=foto`: simpan JPEG ke folder Drive `ITU CheckInn Gambar`.
 - `action=admin`: token Google disahkan di pelayan (tokeninfo, `aud`, emel disahkan, tamat tempoh, senarai admin). Gambar untuk admin dihantar sebagai base64, tiada perkongsian Drive.
 - Tempoh dikira pada baris OUT dengan formula `MAXIFS`.
+- Peraturan pelayan: satu IN sahaja sehingga OUT (kod `DUP_IN`); OUT hanya selepas 8 jam (`TOO_EARLY`); OUT tanpa IN ditolak (`NO_IN`). Jika IN lebih 16 jam tanpa OUT, ia dianggap terlupa OUT dan IN baharu dibenarkan. Admin boleh betulkan rekod dengan `fix_jenis`.
+- `GET ?action=status&nama=...` memulangkan status tugas semasa untuk app guard.
 - Kemas kini: Deploy, Manage deployments, ikon pensel, Version "New version", Deploy. URL kekal sama.
 
 ## Kemas kini app
@@ -54,7 +58,9 @@ Projek OAuth dalam mod Testing: tambah emel sebagai test user di Google Cloud (p
 
 ## Status
 
-Versi semasa: 14.
+Versi semasa: 15.
+- Disahkan (live): endpoint status backend Version 12 memulangkan status betul.
+- Belum disahkan di peranti sebenar: sekatan IN berganda / OUT sebelum 8 jam, banner status, butang Betulkan admin.
 - Disahkan: simpan rekod, gambar ke Drive, formula tempoh, log masuk admin, tab Nama RELA.
 - Galeri: lulus ujian mock; gambar sebenar dari Drive dan prestasi bila rekod banyak belum disahkan.
 - Belum disahkan sepenuhnya: laporan PDF cetak sebenar, getaran butang (iPhone tidak menyokong), ujian guard di peranti sebenar untuk versi 11.

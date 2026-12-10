@@ -186,7 +186,7 @@ const say = (t, bad) => { $('msg').textContent = t || ''; $('msg').style.color =
 
 function jwtExp(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (e) { return 0; } }
 
-const FXL = {me: ['Mengesahkan akaun', 'Menyemak akses admin...'], data: ['Memuatkan rekod', 'Mengambil data daripada Sheet...'], foto: ['Memuat gambar', 'Mengambil gambar daripada Drive...'], names_set: ['Menyimpan senarai', 'Mengemas kini senarai nama...']};
+const FXL = {me: ['Mengesahkan akaun', 'Menyemak akses admin...'], data: ['Memuatkan rekod', 'Mengambil data daripada Sheet...'], foto: ['Memuat gambar', 'Mengambil gambar daripada Drive...'], names_set: ['Menyimpan senarai', 'Mengemas kini senarai nama...'], fix_jenis: ['Mengemas kini rekod', 'Menukar jenis rekod...']};
 async function api(cmd, extra, silent) {
   const L = silent ? null : FXL[cmd]; if (L) FX.busy(L[0], L[1]);
   let j;
@@ -321,15 +321,24 @@ $('rk-go').onclick = async () => {
     const j = await api('data', {from: $('rk-from').value, to: $('rk-to').value});
     const n = $('rk-nama').value;
     lastRows = j.rows.filter(r => !n || r.nama === n).reverse();
-    $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Catatan</th><th>Gambar</th></tr>' +
+    $('tb-rekod').innerHTML = '<tr><th>Masa</th><th>Nama</th><th>Jenis</th><th>Lokasi</th><th>Catatan</th><th>Gambar</th><th>Betulkan</th></tr>' +
       (lastRows.map((r, i) => `<tr><td>${fmt(r.ms)}</td><td>${esc(r.nama)}</td><td><span class="badge ${r.jenis === 'IN' ? 'in' : 'out'}">${esc(r.jenis)}</span></td>` +
         `<td>${r.lat !== '' ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lon)}">📍 ${esc(String(r.alamat || 'Peta').slice(0, 60))}</a>` : '-'}</td>` +
         `<td>${flagsOf(r).map(f => `<span class="flag">${esc(f)}</span>`).join('') || '-'}</td>` +
-        `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td></tr>`).join('') || '<tr><td colspan="6">Tiada rekod.</td></tr>');
+        `<td>${r.foto ? `<button class="btn" data-i="${i}">Lihat</button>` : '-'}</td>` +
+        `<td><button class="btn" data-fix="${i}" title="Tukar jenis rekod jika tersalah tekan">Tukar ke ${r.jenis === 'IN' ? 'OUT' : 'IN'}</button></td></tr>`).join('') || '<tr><td colspan="7">Tiada rekod.</td></tr>');
     say(lastRows.length + ' rekod');
   } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
 };
 $('tb-rekod').onclick = async e => {
+  const fx = e.target.dataset.fix;
+  if (fx != null) {
+    const r = lastRows[fx], to = r.jenis === 'IN' ? 'OUT' : 'IN';
+    if (!confirm(`Tukar rekod ${r.nama} (${fmt(r.ms)}) daripada ${r.jenis} kepada ${to}?\n\nTindakan ini direkod dalam LogAdmin.`)) return;
+    try { await api('fix_jenis', {row: r.row, ms: r.ms, jenis: to}); FX.done('Rekod dikemas kini', r.nama + '\n' + r.jenis + ' ke ' + to, true); $('rk-go').click(); }
+    catch (er) { if (er.message !== 'auth') FX.done('Gagal', er.message, false); }
+    return;
+  }
   const i = e.target.dataset.i; if (i == null) return;
   e.target.textContent = '...';
   try {

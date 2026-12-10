@@ -29,6 +29,8 @@ button:disabled{opacity:.5}
 .step i{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-style:normal;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #1e3a8a}
 .step small{display:block;font-weight:400;opacity:.7;font-size:12px}
 .step.done i{background:#16a34a;box-shadow:0 3px 0 #14532d}
+#stat{display:none;padding:10px 12px;border-radius:10px;background:#1e293b;border-left:5px solid #64748b;font-size:14px;margin:-4px 0 12px;line-height:1.4}
+#stat.in{border-color:#22c55e}#stat.wait{border-color:#f59e0b}
 #gps{font-size:13px;opacity:.8;margin-bottom:12px}
 #msg{margin-top:12px;padding:14px;border-radius:10px;background:#1e293b;font-size:15px;min-height:50px}
 .ok{border-left:5px solid #22c55e}.err{border-left:5px solid #ef4444}
@@ -40,6 +42,7 @@ button:disabled{opacity:.5}
 <div class="step"><i>1</i><span>Pilih nama anda<small>Taip sendiri jika nama tiada dalam senarai</small></span></div>
 <select id="nama"><option value="">Pilih nama anda</option></select>
 <input id="manual" type="text" placeholder="Atau taip nama (jika tiada dalam senarai)" autocomplete="off">
+<div id="stat"></div>
 <div id="gps">Menunggu GPS...</div>
 <div class="step" id="st2"><i>2</i><span>Snap gambar<small>Wajib. Ambil gambar diri di lokasi</small></span></div>
 <button id="snap">📷 SNAP GAMBAR</button>
@@ -50,7 +53,7 @@ button:disabled{opacity:.5}
 <button id="out" disabled>🚪 CHECK OUT</button>
 <div id="msg">Ikut langkah 1, 2 dan 3 di atas.</div>
 <a id="adm" href="admin.html">🔐 ADMIN SIGN IN</a>
-<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 14</div>
+<div id="ver" style="text-align:center;font-size:11px;opacity:.4;margin-top:14px">versi 15</div>
 <script src="fx.js"></script>
 <script>
 // Tampal URL Web App GAS di sini (berakhir dengan /exec)
@@ -58,7 +61,38 @@ const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPE5WYaUCy1ia_C0surck
 
 const $=id=>document.getElementById(id);
 let pos=null, fotoUrl='';
-function updateBtns(){$('in').disabled=$('out').disabled=!fotoUrl;$('st2').classList.toggle('done',!!fotoUrl)}
+// ---- Status tugas (IN sekali sahaja, OUT selepas 8 jam; pelayan menguatkuasakan) ----
+const SHIFT=8*3600000, STALE=16*3600000;
+let st=null, srvOff=0;
+const hm=ms=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
+function calc(){
+  if(!st)return{bi:false,bo:false};
+  if(st.state!=='IN')return{bi:false,bo:true};
+  const age=Date.now()+srvOff-st.since;
+  return{bi:age<STALE,bo:age<SHIFT};
+}
+function paintStatus(){
+  const b=$('stat'),c=calc();
+  if(!st||!getNama()){b.style.display='none';return}
+  b.style.display='block';
+  if(st.state!=='IN'){b.className='';b.textContent='⚪ Belum CHECK IN. Tekan CHECK IN untuk mula bertugas.';return}
+  if(c.bo){b.className='wait';b.textContent='🟢 Sedang bertugas sejak '+hm(st.since)+'.\nCHECK OUT dibenarkan selepas '+hm(st.since+SHIFT)+' (8 jam).';b.style.whiteSpace='pre-line'}
+  else{b.className='in';b.textContent='🟢 Sedang bertugas sejak '+hm(st.since)+'. Sudah cukup 8 jam, boleh CHECK OUT.'}
+}
+async function refreshStatus(){
+  const n=getNama();
+  if(!n||!ENDPOINT){st=null;paintStatus();updateBtns();return}
+  try{
+    const r=await fetch(ENDPOINT+'?action=status&nama='+encodeURIComponent(n));const j=await r.json();
+    if(n!==getNama())return;
+    if(j.ok){st=j;srvOff=j.now-Date.now()}else st=null;
+  }catch(e){st=null}
+  paintStatus();updateBtns();
+}
+setInterval(()=>{paintStatus();updateBtns()},30000);
+setInterval(refreshStatus,120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
+function updateBtns(){const c=calc();$('in').disabled=!fotoUrl||c.bi;$('out').disabled=!fotoUrl||c.bo;$('st2').classList.toggle('done',!!fotoUrl)}
 const sel=$('nama');
 function fillNames(list){
   const keep=localStorage.getItem('nama')||'';
@@ -69,8 +103,10 @@ function fillNames(list){
 try{fillNames(JSON.parse(localStorage.getItem('names')||'[]'))}catch(e){}
 if(ENDPOINT)fetch(ENDPOINT+'?action=names').then(r=>r.json()).then(j=>{if(j.ok){localStorage.setItem('names',JSON.stringify(j.names));fillNames(j.names)}}).catch(()=>{});
 function getNama(){const m=$('manual').value.trim().replace(/\s+/g,' ');return m?m.toUpperCase():sel.value}
-sel.onchange=()=>{if(sel.value)$('manual').value='';localStorage.setItem('nama',sel.value);resetFoto()};
-$('manual').oninput=()=>{if($('manual').value)sel.value='';resetFoto()};
+sel.onchange=()=>{if(sel.value)$('manual').value='';localStorage.setItem('nama',sel.value);resetFoto();st=null;paintStatus();updateBtns();refreshStatus()};
+let mt=null;
+$('manual').oninput=()=>{if($('manual').value)sel.value='';resetFoto();st=null;paintStatus();updateBtns();clearTimeout(mt);mt=setTimeout(refreshStatus,600)};
+setTimeout(refreshStatus,300);
 function resetFoto(){if(fotoUrl){fotoUrl='';updateBtns();$('cv').style.display='none';show('Nama ditukar. Sila snap gambar semula.')}}
 
 if(navigator.geolocation){
@@ -105,7 +141,7 @@ async function send(jenis){
     if(j.ok){show(`${jenis==='IN'?'CHECK IN':'CHECK OUT'} berjaya\n${nama}\n${masa}${fotoUrl?'\n':''}`,'ok');FX.done(jenis==='IN'?'CHECK IN berjaya':'CHECK OUT berjaya',nama+'\n'+masa,true);fotoUrl='';cv.style.display='none';updateBtns()}
     else{show('Gagal: '+(j.error||'tidak diketahui'),'err');FX.done('Gagal',j.error||'tidak diketahui',false)}
   }catch(e){show('Gagal hantar. Semak internet dan cuba lagi. Rekod belum disimpan.','err');FX.done('Gagal hantar','Semak internet dan cuba lagi.\nRekod belum disimpan.',false)}
-  btns.forEach(b=>b.disabled=false);updateBtns();
+  btns.forEach(b=>b.disabled=false);updateBtns();refreshStatus();
 }
 $('msg').style.whiteSpace='pre-line';
 $('in').onclick=()=>send('IN');
