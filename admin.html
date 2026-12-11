@@ -126,6 +126,17 @@ a{color:#93c5fd}
 
     <section id="t-lapor" style="display:none">
       <div class="card">
+        <b>Laporan kehadiran harian (1 hingga akhir bulan)</b>
+        <div class="row">
+          <div><label>Bulan</label><input type="month" id="lh-bulan"></div>
+        </div>
+        <div class="row">
+          <button class="btn pri" id="lh-pdf">Jana laporan harian (PDF / cetak)</button>
+          <button class="btn" id="lh-csv">Muat turun CSV</button>
+        </div>
+        <p style="font-size:12px;opacity:.7;margin:0">Senarai nama petugas yang hadir bagi setiap hari. Hari dikira ikut tarikh CHECK IN.</p>
+      </div>
+      <div class="card">
         <div class="row">
           <div><label>Dari</label><input type="date" id="lp-from"></div>
           <div><label>Hingga</label><input type="date" id="lp-to"></div>
@@ -222,6 +233,7 @@ function fillNames() {
   $('rk-to').value = $('lp-to').value = today();
   $('rk-from').value = $('lp-from').value = addDays(today(), -7);
   $('rg-bulan').value = today().slice(0, 7);
+  $('lh-bulan').value = today().slice(0, 7);
 }
 
 // ---- Pasangan IN/OUT ----
@@ -352,6 +364,53 @@ $('nm-save').onclick = async () => {
   try {
     const j = await api('names_set', {names: $('nm-text').value.split('\n')});
     names = j.names; $('nm-text').value = names.join('\n'); fillNames(); say('Disimpan: ' + names.length + ' nama');
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+
+// ---- Laporan kehadiran harian ----
+const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+async function harianData() {
+  const b = $('lh-bulan').value;
+  if (!/^\d{4}-\d{2}$/.test(b)) throw new Error('Pilih bulan');
+  const y = +b.slice(0, 4), m = +b.slice(5), n = new Date(y, m, 0).getDate();
+  const j = await api('data', {from: b + '-01', to: b + '-' + String(n).padStart(2, '0')});
+  const by = {};
+  sessions(j.rows).forEach(s => { if (!s.in) return; const d = day(s.in.ms); if (d.slice(0, 7) === b) (by[d] = by[d] || new Set()).add(s.nama); });
+  const days = [];
+  for (let i = 1; i <= n; i++) {
+    const d = b + '-' + String(i).padStart(2, '0');
+    days.push({d, i, hari: HARI[new Date(Date.UTC(y, m - 1, i)).getUTCDay()], names: [...(by[d] || [])].sort()});
+  }
+  return {b, y, m, days};
+}
+$('lh-pdf').onclick = async () => {
+  say('Menjana...');
+  try {
+    const {b, y, m, days} = await harianData();
+    const ref = 'LPR-' + today().replace(/-/g, '') + '-' + new Date().toLocaleTimeString('en-GB', {timeZone: TZ, hour12: false}).replace(/:/g, '').slice(0, 4);
+    const tbl = '<table><tr><th style="width:11%">Tarikh</th><th style="width:12%">Hari</th><th style="width:8%">Bil.</th><th>Nama petugas yang hadir</th></tr>' +
+      days.map(x => `<tr><td>${x.i}</td><td>${x.hari}</td><td>${x.names.length || '-'}</td><td>${x.names.length ? x.names.map(esc).join(', ') : '-'}</td></tr>`).join('') + '</table>';
+    $('report').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><img src="logo-jata-rela.png" height="48" alt=""><img src="logo-dvs.png" height="48" alt="">` +
+      `<div><h2 style="margin:0">Laporan Kehadiran Harian Anggota RELA - ITU</h2><div>Bulan: ${BULAN[m - 1]} ${y}</div><div style="font-size:11px">Rujukan: ${ref}</div></div></div><hr>` + tbl +
+      `<div class="sig"><div>Disediakan oleh:<br>${esc(email)}<br>${fmt(Date.now())}</div><div>Disahkan oleh:<br><br>Nama / Jawatan / Tarikh</div></div>`;
+    try { await api('log', {aksi: 'Laporan PDF', butiran: `${ref} harian ${b}`}); } catch (e) { if (e.message === 'auth') return; }
+    say('');
+    setTimeout(() => window.print(), 200);
+  } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
+};
+$('lh-csv').onclick = async () => {
+  say('Menjana...');
+  try {
+    const {b, days} = await harianData();
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [['Tarikh', 'Hari', 'Bilangan', 'Nama petugas hadir'].map(q).join(',')];
+    days.forEach(x => lines.push([x.d, x.hari, x.names.length, x.names.join('; ')].map(q).join(',')));
+    try { await api('log', {aksi: 'Laporan CSV', butiran: `harian ${b}`}); } catch (e) { if (e.message === 'auth') return; }
+    const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = `kehadiran-harian-${b}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    say('CSV dimuat turun');
   } catch (e) { if (e.message !== 'auth') say(e.message, 1); }
 };
 
